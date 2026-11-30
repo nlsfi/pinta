@@ -44,8 +44,23 @@ If you want to run the load dem DAG, you can place test data inside the repo roo
 
 ## Production image
 
-`Containerfile` has a `prod` target (one image for every Airflow component). It installs the published `pinta-dags` release with the release constraints
-plus the `celery`, `fab` and `pandas` Airflow extras:
+`Containerfile` has two targets that produce one image for every Airflow component:
+
+| Target | Package source | Usage |
+| --- | --- | --- |
+| `nightly` | Local repository source | Latest development image, tagged as latest and built from the main branch. |
+| `prod` | Published PyPI package | Release images. Build requires `PINTA_DAGS_VERSION` and `PINTA_DAGS_CONSTRAINT`. |
+
+Both add the `celery`, `fab` and `pandas` Airflow extras. `nightly` uses the versions pinned in `uv.lock`
+and `prod` uses the constraints of the published `pinta-dags` release.
+
+Build the latest development image:
+
+```bash
+podman build --target nightly -f components/dags/Containerfile -t pinta-airflow:latest .
+```
+
+Build a release image:
 
 ```bash
 podman build --target prod -f components/dags/Containerfile \
