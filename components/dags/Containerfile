@@ -59,11 +59,31 @@ RUN test -n "${PINTA_DAGS_VERSION}" && \
     rm -r /tmp/pinta-dags-constraints.txt /tmp/wheels && \
     chmod -R a+rX /opt/venv
 
-# ---------- prod runtime ----------
+# ---------- nightly builder ----------
+# Same contents as prod, but built from the workspace source of the checked out commit.
+# Used for the latest development image, which is not published to the package index.
+FROM builder AS nightly-builder
+
+ARG AIRFLOW_VERSION=3.3.1
+ARG PYPI_INDEX_URL=https://pypi.org/simple
+ARG PYPI_EXTRA_INDEX_URL
+
+RUN uv export --frozen --package pinta-dags --extra airflow --no-hashes --no-emit-workspace \
+      -o /tmp/constraints.txt && \
+    UV_INDEX_URL="${PYPI_INDEX_URL}" \
+    UV_EXTRA_INDEX_URL="${PYPI_EXTRA_INDEX_URL}" \
+      uv pip install \
+      --python /opt/venv/bin/python \
+      --constraint /tmp/constraints.txt \
+      "apache-airflow[celery,fab,pandas]==${AIRFLOW_VERSION}" && \
+    rm /tmp/constraints.txt && \
+    chmod -R a+rX /opt/venv
+
+# ---------- airflow runtime base ----------
 # Runs as any uid, nothing is written outside AIRFLOW_HOME, logs and /tmp.
 # The entrypoint is the plain airflow CLI: the caller decides which component the container runs
 # (api-server, scheduler, dag-processor, triggerer, celery worker, or one-off commands).
-FROM python:${PYTHON_VERSION}-slim AS prod
+FROM python:${PYTHON_VERSION}-slim AS airflow-base
 
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
@@ -76,6 +96,7 @@ ENV HTTP_PROXY=$HTTP_PROXY \
     PYTHONDONTWRITEBYTECODE=1 \
     AIRFLOW_HOME=/opt/airflow \
     HOME=/tmp \
+    USER=airflow \
     VIRTUAL_ENV=/opt/venv \
     PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
@@ -89,14 +110,20 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir -p /opt/airflow && chmod 1777 /opt/airflow
 
-COPY --from=prod-builder /opt/venv /opt/venv
-
 WORKDIR /opt/airflow
 
 EXPOSE 8080
 
 ENTRYPOINT ["/usr/bin/tini", "--", "airflow"]
 CMD ["--help"]
+
+# ---------- nightly ----------
+FROM airflow-base AS nightly
+COPY --from=nightly-builder /opt/venv /opt/venv
+
+# ---------- prod ----------
+FROM airflow-base AS prod
+COPY --from=prod-builder /opt/venv /opt/venv
 
 # The e2e/dev image stays last, so it is the default target when no --target is given.
 # ---------- runtime ----------

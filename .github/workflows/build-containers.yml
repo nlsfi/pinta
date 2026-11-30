@@ -75,6 +75,11 @@ jobs:
             containerfile: components/dags/Containerfile
             context: .
             target: ''
+          - image-name: pinta-airflow
+            registry-image: ghcr.io/nlsfi/pinta/pinta-airflow
+            containerfile: components/dags/Containerfile
+            context: .
+            target: nightly
           - image-name: backend
             registry-image: ghcr.io/nlsfi/pinta/backend
             containerfile: components/backend/Containerfile
