@@ -26,6 +26,79 @@ ENV VIRTUAL_ENV=/opt/venv \
 RUN uv venv /opt/venv && \
     uv sync --frozen --active --package pinta-dags --extra airflow --no-default-groups --no-editable
 
+# ---------- prod builder ----------
+# Production image. Built from the published pinta-dags
+# release with the constraints of that release, so the contents match what was tested.
+FROM python:${PYTHON_VERSION}-slim AS prod-builder
+
+# hadolint ignore=DL3013
+RUN pip install --no-cache-dir uv
+
+ARG PINTA_DAGS_VERSION
+ARG PINTA_DAGS_CONSTRAINT
+ARG AIRFLOW_VERSION=3.3.1
+ARG PYPI_INDEX_URL=https://pypi.org/simple
+ARG PYPI_EXTRA_INDEX_URL
+
+COPY ${PINTA_DAGS_CONSTRAINT} /tmp/pinta-dags-constraints.txt
+# Wheels built by a release dry run, not yet available on the package index
+COPY .release-wheels /tmp/wheels
+
+# The extras on top of pinta-dags[airflow] are the ones needed by the CeleryExecutor.
+RUN test -n "${PINTA_DAGS_VERSION}" && \
+    test -n "${PINTA_DAGS_CONSTRAINT}" && \
+    uv venv /opt/venv && \
+    UV_INDEX_URL="${PYPI_INDEX_URL}" \
+    UV_EXTRA_INDEX_URL="${PYPI_EXTRA_INDEX_URL}" \
+      uv pip install \
+      --python /opt/venv/bin/python \
+      --constraint /tmp/pinta-dags-constraints.txt \
+      --find-links /tmp/wheels \
+      "pinta_dags[airflow]==${PINTA_DAGS_VERSION}" \
+      "apache-airflow[celery,fab,pandas]==${AIRFLOW_VERSION}" && \
+    rm -r /tmp/pinta-dags-constraints.txt /tmp/wheels && \
+    chmod -R a+rX /opt/venv
+
+# ---------- prod runtime ----------
+# Runs as any uid, nothing is written outside AIRFLOW_HOME, logs and /tmp.
+# The entrypoint is the plain airflow CLI: the caller decides which component the container runs
+# (api-server, scheduler, dag-processor, triggerer, celery worker, or one-off commands).
+FROM python:${PYTHON_VERSION}-slim AS prod
+
+ARG HTTP_PROXY
+ARG HTTPS_PROXY
+ARG NO_PROXY
+
+ENV HTTP_PROXY=$HTTP_PROXY \
+    HTTPS_PROXY=$HTTPS_PROXY \
+    NO_PROXY=$NO_PROXY \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    AIRFLOW_HOME=/opt/airflow \
+    HOME=/tmp \
+    VIRTUAL_ENV=/opt/venv \
+    PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+RUN set -eux; \
+    echo "Acquire::http::Proxy \"${HTTP_PROXY}\";" > /etc/apt/apt.conf.d/99proxy; \
+    echo "Acquire::https::Proxy \"${HTTPS_PROXY}\";" >> /etc/apt/apt.conf.d/99proxy
+
+# hadolint ignore=DL3008
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends curl tini && \
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /opt/airflow && chmod 1777 /opt/airflow
+
+COPY --from=prod-builder /opt/venv /opt/venv
+
+WORKDIR /opt/airflow
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/bin/tini", "--", "airflow"]
+CMD ["--help"]
+
+# The e2e/dev image stays last, so it is the default target when no --target is given.
 # ---------- runtime ----------
 FROM python:${PYTHON_VERSION}-slim AS runtime
 
