@@ -104,6 +104,18 @@ def _render_log_content(content: object) -> str:
         lines.append(f"{prefix} {event}".strip())
         if exc_info := entry.get("exc_info"):
             lines.append(str(exc_info))
+        # Airflow 3 structured logs keep task exceptions here, not in the event
+        for error in entry.get("error_detail") or []:
+            if not isinstance(error, dict):
+                lines.append(str(error))
+                continue
+            lines.append(f"{error.get('exc_type')}: {error.get('exc_value')}")
+            lines.extend(
+                f"  {frame.get('filename')}:"
+                f"{frame.get('lineno')} in {frame.get('name')}"
+                for frame in error.get("frames") or []
+                if isinstance(frame, dict)
+            )
     return "\n".join(lines)
 
 
