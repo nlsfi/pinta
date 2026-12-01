@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.1.1 (2026-12-01)
+
+### Bug Fixes
+
+- Allow building the airflow image without proxy
+  ([`439035d`](https://github.com/nlsfi/pinta/commit/439035d1b9d723059c37073e91da352c708661e8))
+
+- Do not keep the build proxy in the airflow image
+  ([`b202f53`](https://github.com/nlsfi/pinta/commit/b202f537e90d35845b7894e56dd82c86e7d3f750))
+
+- Lock airflow extras with the upstream constraints
+  ([`0cc6800`](https://github.com/nlsfi/pinta/commit/0cc68009703f04c3cbaaad53bf79d0cb31c98b79))
+
+
 ## v0.1.0 (2026-11-24)
 
 - Initial Release
