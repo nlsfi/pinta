@@ -29,8 +29,8 @@ def get_database_uri() -> QgsDataSourceUri:
         env.PINTA_DB_HOST,
         env.PINTA_DB_PORT,
         env.PINTA_DB_NAME,
-        env.PINTA_DB_EDITOR_USER,
-        env.PINTA_DB_EDITOR_PASSWORD,
+        env.PINTA_DB_EDITOR_USER or "",
+        env.PINTA_DB_EDITOR_PASSWORD or "",
     )
 
     return uri
@@ -43,8 +43,8 @@ def get_job_database_uri(database_name: str) -> QgsDataSourceUri:
         env.PINTA_JOB_DB_HOST,
         env.PINTA_JOB_DB_PORT,
         database_name,
-        env.PINTA_JOB_DB_EDITOR_USER,
-        env.PINTA_JOB_DB_EDITOR_PASSWORD,
+        env.PINTA_JOB_DB_EDITOR_USER or "",
+        env.PINTA_JOB_DB_EDITOR_PASSWORD or "",
     )
 
     return uri
