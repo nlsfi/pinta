@@ -40,13 +40,14 @@ try:
     PINTA_DB_HOST = os.environ["DB_PRIMARY_HOST"]
     PINTA_DB_PORT = os.environ["DB_PRIMARY_PORT"]
     PINTA_DB_NAME = os.environ["DB_PRIMARY_NAME"]
-    PINTA_DB_EDITOR_USER = os.environ["DB_PRIMARY_EDITOR_USER"]
-    PINTA_DB_EDITOR_PASSWORD = os.environ["DB_PRIMARY_EDITOR_PASSWORD"]
-
     PINTA_JOB_DB_HOST = os.environ["DB_JOB_HOST"]
     PINTA_JOB_DB_PORT = os.environ["DB_JOB_PORT"]
-    PINTA_JOB_DB_EDITOR_USER = os.environ["DB_JOB_EDITOR_USER"]
-    PINTA_JOB_DB_EDITOR_PASSWORD = os.environ["DB_JOB_EDITOR_PASSWORD"]
+
+    # Unset credentials make libpq use the logged-in user (Kerberos).
+    PINTA_DB_EDITOR_USER = os.environ.get("DB_PRIMARY_EDITOR_USER")
+    PINTA_DB_EDITOR_PASSWORD = os.environ.get("DB_PRIMARY_EDITOR_PASSWORD")
+    PINTA_JOB_DB_EDITOR_USER = os.environ.get("DB_JOB_EDITOR_USER")
+    PINTA_JOB_DB_EDITOR_PASSWORD = os.environ.get("DB_JOB_EDITOR_PASSWORD")
 
     PINTA_BACKEND_URL = os.environ["PINTA_BACKEND_URL"]
 
