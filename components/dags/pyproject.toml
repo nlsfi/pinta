@@ -11,7 +11,7 @@ dependencies = [
 ]
 [project.optional-dependencies]
 airflow = [
-  "apache-airflow[docker,postgres,standard]==3.3.1",
+  "apache-airflow[celery,docker,fab,pandas,postgres,standard]==3.3.1",
   "pinta-db[psycopg]>=0.2.0,<0.3",
   "numpy==2.5.1",
   "scipy==1.18.0",

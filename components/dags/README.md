@@ -91,7 +91,8 @@ podman build --target prod -f components/dags/Containerfile \
   * The helper prints the upstream `numpy` and `scipy` versions. Update the `numpy` and `scipy` pins in `components/dags/pyproject.toml` to match.
 * Use the new `AIRFLOW_VERSION` when building the production image.
 * If the backend Airflow client needs to stay in sync, update the pin in `components/backend/pyproject.toml` as well.
-* Run `uv add --optional airflow apache-airflow[docker,postgres,standard]==<version> --constraint <path-to-modified-constraints>` from `components/dags`.
+* Run `uv add --optional airflow "apache-airflow[celery,docker,fab,pandas,postgres,standard]==<version>" --constraint <path-to-modified-constraints>` from `components/dags`.
+  The `celery`, `fab` and `pandas` extras are used by the production image, so they must be locked together with the providers of the constraints file.
 * Run tests and test standalone usage; remove warning filters or other workarounds required by the old version if
   necessary.
 
@@ -100,12 +101,10 @@ podman build --target prod -f components/dags/Containerfile \
 If there is a need to update dependencies defined by the Airflow constraint file—for example, due to a vulnerability, a
 bug, or a new feature in a specific provider package:
 
-* Update the Ansible role's constraint file as needed, e.g., for a single package (add a comment explaining why it was
-  updated from the original if necessary).
-* Compile new requirements files locally (see commands at the top of the files).
+* Upgrade the single package in the lock file, e.g. `uv lock --upgrade-package <package>`, and add a comment
+  explaining why it differs from the upstream constraints file if necessary.
 * Test sufficiently.
-* Deploy the update to the environments.
+* Release the update.
 
-**NOTE:** Updating the shared constraint file for a single Airflow version will simultaneously push the new versions to
-other environments if a deployment is performed (e.g., for a configuration update) before the update has been
-sufficiently verified.
+**NOTE:** The production image is built from the constraints of a published `pinta-dags` release, so a changed package
+only reaches an environment after a new release has been made and verified.
