@@ -16,8 +16,8 @@ from sqlmodel import Session
 class Credentials:
     """DB credentials."""
 
-    user: str
-    password: str
+    user: str | None
+    password: str | None
     host: str
     port: str
     db_name: str
@@ -36,17 +36,23 @@ class Credentials:
 
 
 def get_connection_string(  # noqa: PLR0913
-    user: str,
+    user: str | None,
     host: str,
     port: str,
-    password: str,
+    password: str | None,
     db_name: str,
     role: str | None = None,
 ) -> str:
-    """Get connection string for DB."""
-    connection_string = (
-        f"postgresql+psycopg://{user}:{password}@{host}:{port}/{db_name}"
+    """Get connection string for DB; empty user and password are omitted."""
+    url = sqlalchemy.engine.URL.create(
+        "postgresql+psycopg",
+        username=user or None,
+        password=password or None,
+        host=host,
+        port=int(port),
+        database=db_name,
     )
+    connection_string = url.render_as_string(hide_password=False)
     if role:
         connection_string += f"?options=-crole={role}"
     return connection_string
