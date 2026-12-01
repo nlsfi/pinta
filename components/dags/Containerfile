@@ -85,14 +85,12 @@ RUN uv export --frozen --package pinta-dags --extra airflow --no-hashes --no-emi
 # (api-server, scheduler, dag-processor, triggerer, celery worker, or one-off commands).
 FROM python:${PYTHON_VERSION}-slim AS airflow-base
 
+# The proxy is only used to install the packages below, so it is not kept in the image environment
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
 
-ENV HTTP_PROXY=$HTTP_PROXY \
-    HTTPS_PROXY=$HTTPS_PROXY \
-    NO_PROXY=$NO_PROXY \
-    PYTHONUNBUFFERED=1 \
+ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     AIRFLOW_HOME=/opt/airflow \
     HOME=/tmp \
@@ -100,15 +98,15 @@ ENV HTTP_PROXY=$HTTP_PROXY \
     VIRTUAL_ENV=/opt/venv \
     PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-RUN set -eux; \
-    echo "Acquire::http::Proxy \"${HTTP_PROXY}\";" > /etc/apt/apt.conf.d/99proxy; \
-    echo "Acquire::https::Proxy \"${HTTPS_PROXY}\";" >> /etc/apt/apt.conf.d/99proxy
-
 # hadolint ignore=DL3008
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl tini && \
-    rm -rf /var/lib/apt/lists/* && \
-    mkdir -p /opt/airflow && chmod 1777 /opt/airflow
+RUN set -eux; \
+    if [ -n "${HTTP_PROXY}" ]; then echo "Acquire::http::Proxy \"${HTTP_PROXY}\";" > /etc/apt/apt.conf.d/99proxy; fi; \
+    if [ -n "${HTTPS_PROXY}" ]; then echo "Acquire::https::Proxy \"${HTTPS_PROXY}\";" >> /etc/apt/apt.conf.d/99proxy; fi; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends curl tini; \
+    rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99proxy; \
+    mkdir -p /opt/airflow; \
+    chmod 1777 /opt/airflow
 
 WORKDIR /opt/airflow
 
