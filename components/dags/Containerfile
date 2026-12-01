@@ -100,8 +100,8 @@ ENV PYTHONUNBUFFERED=1 \
 
 # hadolint ignore=DL3008
 RUN set -eux; \
-    if [ -n "${HTTP_PROXY}" ]; then echo "Acquire::http::Proxy \"${HTTP_PROXY}\";" > /etc/apt/apt.conf.d/99proxy; fi; \
-    if [ -n "${HTTPS_PROXY}" ]; then echo "Acquire::https::Proxy \"${HTTPS_PROXY}\";" >> /etc/apt/apt.conf.d/99proxy; fi; \
+    if [ -n "${HTTP_PROXY:-}" ]; then echo "Acquire::http::Proxy \"${HTTP_PROXY}\";" > /etc/apt/apt.conf.d/99proxy; fi; \
+    if [ -n "${HTTPS_PROXY:-}" ]; then echo "Acquire::https::Proxy \"${HTTPS_PROXY}\";" >> /etc/apt/apt.conf.d/99proxy; fi; \
     apt-get update; \
     apt-get install -y --no-install-recommends curl tini; \
     rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99proxy; \
