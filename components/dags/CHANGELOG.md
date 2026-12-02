@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.1.2 (2026-12-02)
+
+### Bug Fixes
+
+- Take the Airflow version from the pinta-dags pin
+  ([`a028eb4`](https://github.com/nlsfi/pinta/commit/a028eb41fd527eb4f476e079726e835cd4482736))
+
+
 ## v0.1.1 (2026-12-01)
 
 ### Bug Fixes
