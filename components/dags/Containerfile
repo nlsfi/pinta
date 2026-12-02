@@ -36,7 +36,6 @@ RUN pip install --no-cache-dir uv
 
 ARG PINTA_DAGS_VERSION
 ARG PINTA_DAGS_CONSTRAINT
-ARG AIRFLOW_VERSION=3.3.1
 ARG PYPI_INDEX_URL=https://pypi.org/simple
 ARG PYPI_EXTRA_INDEX_URL
 
@@ -44,7 +43,7 @@ COPY ${PINTA_DAGS_CONSTRAINT} /tmp/pinta-dags-constraints.txt
 # Wheels built by a release dry run, not yet available on the package index
 COPY .release-wheels /tmp/wheels
 
-# The extras on top of pinta-dags[airflow] are the ones needed by the CeleryExecutor.
+# The Airflow version and extras (including the CeleryExecutor ones) come from the pinta-dags[airflow] extra.
 RUN test -n "${PINTA_DAGS_VERSION}" && \
     test -n "${PINTA_DAGS_CONSTRAINT}" && \
     uv venv /opt/venv && \
@@ -54,30 +53,17 @@ RUN test -n "${PINTA_DAGS_VERSION}" && \
       --python /opt/venv/bin/python \
       --constraint /tmp/pinta-dags-constraints.txt \
       --find-links /tmp/wheels \
-      "pinta_dags[airflow]==${PINTA_DAGS_VERSION}" \
-      "apache-airflow[celery,fab,pandas]==${AIRFLOW_VERSION}" && \
+      "pinta_dags[airflow]==${PINTA_DAGS_VERSION}" && \
     rm -r /tmp/pinta-dags-constraints.txt /tmp/wheels && \
     chmod -R a+rX /opt/venv
 
 # ---------- nightly builder ----------
 # Same contents as prod, but built from the workspace source of the checked out commit.
 # Used for the latest development image, which is not published to the package index.
+# The builder stage already contains the locked airflow extra, including the Airflow version.
 FROM builder AS nightly-builder
 
-ARG AIRFLOW_VERSION=3.3.1
-ARG PYPI_INDEX_URL=https://pypi.org/simple
-ARG PYPI_EXTRA_INDEX_URL
-
-RUN uv export --frozen --package pinta-dags --extra airflow --no-hashes --no-emit-workspace \
-      -o /tmp/constraints.txt && \
-    UV_INDEX_URL="${PYPI_INDEX_URL}" \
-    UV_EXTRA_INDEX_URL="${PYPI_EXTRA_INDEX_URL}" \
-      uv pip install \
-      --python /opt/venv/bin/python \
-      --constraint /tmp/constraints.txt \
-      "apache-airflow[celery,fab,pandas]==${AIRFLOW_VERSION}" && \
-    rm /tmp/constraints.txt && \
-    chmod -R a+rX /opt/venv
+RUN chmod -R a+rX /opt/venv
 
 # ---------- airflow runtime base ----------
 # Runs as any uid, nothing is written outside AIRFLOW_HOME, logs and /tmp.
