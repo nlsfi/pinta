@@ -16,6 +16,9 @@ ADMIN_PASSWORD="admin"
 # Owner role
 OWNER_ROLE="pinta_owner"
 
+# Job database roles (see job migration 019)
+BACKEND_ROLE="pinta_backend"
+AIRFLOW_ROLE="pinta_airflow"
 TEMPLATE_NAME="template_postgis"
 
 check_extension() {
@@ -50,6 +53,19 @@ psql <<EOSQL
   CREATE ROLE "${OWNER_ROLE}" NOLOGIN CREATEROLE;
   GRANT "${OWNER_ROLE}" TO "${ADMIN_USER}";
   GRANT pg_signal_backend TO "${ADMIN_USER}";
+EOSQL
+
+echo "Creating job database backend and airflow roles"
+psql <<EOSQL
+  CREATE ROLE "${BACKEND_ROLE}" NOLOGIN;
+  CREATE ROLE "${AIRFLOW_ROLE}" NOLOGIN;
+  GRANT "${BACKEND_ROLE}" TO "${ADMIN_USER}" WITH ADMIN OPTION;
+  GRANT "${AIRFLOW_ROLE}" TO "${ADMIN_USER}" WITH ADMIN OPTION;
+  GRANT "${BACKEND_ROLE}" TO "${OWNER_ROLE}" WITH ADMIN OPTION;
+  GRANT "${OWNER_ROLE}" TO "${AIRFLOW_ROLE}";
+  GRANT "${BACKEND_ROLE}" TO "${AIRFLOW_ROLE}";
+  GRANT pg_signal_backend TO "${BACKEND_ROLE}";
+  GRANT pg_signal_backend TO "${AIRFLOW_ROLE}";
 EOSQL
 
 create_application_database "${PRIMARY_DB_NAME}"
