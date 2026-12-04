@@ -9,6 +9,7 @@ import uuid
 import pytest
 import requests
 import sqlmodel
+from pinta_common import Settings
 from pinta_db.primary_db.models.management import ProcessingStatus, ProductionArea
 from pinta_db_test_utils import db_utils
 from pinta_db_utils import database_utils, engine_utils
@@ -91,7 +92,10 @@ def production_area_with_job_database(
         db_utils.get_job_admin_credentials("postgres")
     ) as admin_connection:
         database_utils.initialize_db_from_template(
-            admin_connection, database_name, replace_existing=True
+            admin_connection,
+            database_name,
+            replace_existing=True,
+            owner=Settings.DB_JOB_BACKEND_ROLE,
         )
     assert _job_database_exists(database_name)
     return production_area

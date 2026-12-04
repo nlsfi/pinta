@@ -110,6 +110,7 @@ PINTA_CONTAINER_TASK_ARGS: dict[str, Any] = {
         "DB_DEM_PIXEL_SIZE": "{{ var.value.pinta_db_dem_pixel_size }}",
         "DB_DEM_NODATA": "{{ var.value.pinta_db_dem_nodata }}",
         "DB_JOB_WRITER_ROLE": Settings.DB_JOB_WRITER_ROLE,
+        "DB_JOB_BACKEND_ROLE": Settings.DB_JOB_BACKEND_ROLE,
         "PINTA_DEVELOPMENT_MODE": str(Settings.DEVELOPMENT_MODE).lower(),
         "LAStoolsLicenseFile": "/lastools/lastoolslicense.txt",
         # Resolved per run (empty = off); dev/e2e set it so unlicensed binaries run.

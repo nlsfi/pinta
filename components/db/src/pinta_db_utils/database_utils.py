@@ -38,11 +38,13 @@ def initialize_db_from_template(
     template_name: str | None = None,
     *,
     replace_existing: bool = False,
+    owner: str | None = None,
 ) -> bool:
     """Create ``db_name`` as a clone of ``template_name``.
 
     ``template_name`` defaults to ``Settings.DB_JOB_TEMPLATE_NAME`` when not
-    given.
+    given. ``owner`` is the role that owns the new database (defaulting to the
+    connected role); the connected role must be allowed to SET ROLE to it.
 
     ``connection`` must use the AUTOCOMMIT isolation level, since CREATE / DROP
     DATABASE cannot run inside a transaction block. An advisory lock serialises
@@ -67,6 +69,9 @@ def initialize_db_from_template(
 
     template = sql_utils.quote_identifier(connection, template_name)
     target = sql_utils.quote_identifier(connection, db_name)
+    owner_clause = (
+        f" OWNER {sql_utils.quote_identifier(connection, owner)}" if owner else ""
+    )
 
     connection.execute(
         text("SELECT pg_advisory_lock(hashtext(:key))"),
@@ -86,7 +91,7 @@ def initialize_db_from_template(
             connection.execute(_KILL_CONNECTIONS, {"db_name": template_name})
             connection.execute(text(f"DROP DATABASE IF EXISTS {target} WITH (FORCE)"))
             connection.execute(
-                text(f"CREATE DATABASE {target} WITH TEMPLATE {template}")
+                text(f"CREATE DATABASE {target} WITH TEMPLATE {template}{owner_clause}")
             )
         finally:
             connection.execute(

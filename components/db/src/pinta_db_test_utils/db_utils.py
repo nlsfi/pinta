@@ -77,6 +77,32 @@ def get_job_admin_credentials(
     )
 
 
+def get_job_backend_credentials(
+    db_name: str,
+) -> engine_utils.Credentials:
+    """Get connection parameters for the backend user in the job db cluster."""
+    return engine_utils.Credentials(
+        os.environ["DB_JOB_BACKEND_USER"],
+        os.environ["DB_JOB_BACKEND_PASSWORD"],
+        os.environ["DB_JOB_HOST"],
+        os.environ["DB_JOB_PORT"],
+        db_name,
+    )
+
+
+def get_job_airflow_credentials(
+    db_name: str,
+) -> engine_utils.Credentials:
+    """Get connection parameters for the airflow user in the job db cluster."""
+    return engine_utils.Credentials(
+        os.environ["DB_JOB_AIRFLOW_USER"],
+        os.environ["DB_JOB_AIRFLOW_PASSWORD"],
+        os.environ["DB_JOB_HOST"],
+        os.environ["DB_JOB_PORT"],
+        db_name,
+    )
+
+
 def get_primary_writer_credentials(
     db_name: str,
 ) -> engine_utils.Credentials:

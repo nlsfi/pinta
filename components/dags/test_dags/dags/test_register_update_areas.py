@@ -39,7 +39,9 @@ def create_dag_to_test() -> "DAG":
 @pytest.fixture(autouse=True)
 def mock_airflow_settings(monkeypatch: "pytest.MonkeyPatch") -> None:
     monkeypatch.setenv("AIRFLOW_CONN_PINTA_PROCESSING_DB", "postgres://mockaddr:123/db")
-    monkeypatch.setenv("AIRFLOW_CONN_PINTA_JOB_DB_ADMIN", "postgres://mockaddr:123/db")
+    monkeypatch.setenv(
+        "AIRFLOW_CONN_PINTA_JOB_DB_AIRFLOW", "postgres://mockaddr:123/db"
+    )
     monkeypatch.setenv("AIRFLOW_CONN_PINTA_JOB_DB", "postgres://mockaddr:123/db")
     monkeypatch.setenv(
         "AIRFLOW_VAR_PINTA_REGISTER_UPDATE_AREAS_MAX_PARALLEL_PIPELINES", "2"
@@ -53,7 +55,7 @@ def test_register_update_areas_all_tasks() -> None:
         "set_processing_status_started",
         "get_database_name",
         "build_job_connection_uri_task",
-        "build_job_admin_connection_uri",
+        "build_job_connection_uri",
         "revoke_update_area_write_access",
         "find_dirty_update_areas",
         "find_restore_areas",
@@ -98,11 +100,11 @@ def test_dependencies() -> None:
     )
 
     # QGIS editors are locked out before any update area state is read.
-    admin_uri = dag.get_task("build_job_admin_connection_uri")
+    airflow_uri = dag.get_task("build_job_connection_uri")
     revoke_write_access = dag.get_task("revoke_update_area_write_access")
     restore_write_access = dag.get_task("restore_update_area_write_access")
-    assert admin_uri.task_id in revoke_write_access.upstream_task_ids
-    assert admin_uri.task_id in restore_write_access.upstream_task_ids
+    assert airflow_uri.task_id in revoke_write_access.upstream_task_ids
+    assert airflow_uri.task_id in restore_write_access.upstream_task_ids
     assert revoke_write_access.task_id in find_dirty_update_areas.upstream_task_ids
     assert register_update_area.task_id in restore_write_access.upstream_task_ids
 
@@ -138,7 +140,7 @@ def test_processing_status_tasks() -> None:
         "set_processing_status_started",
         "get_database_name",
         "build_job_connection_uri_task",
-        "build_job_admin_connection_uri",
+        "build_job_connection_uri",
         "revoke_update_area_write_access",
         "find_dirty_update_areas",
         "find_restore_areas",

@@ -52,3 +52,12 @@ or just run migrations in this directory:
 ```bash
 uv run alembic -c src/pinta_db_migrations/<job|primary>/alembic.ini upgrade head
 ```
+
+## Job database runtime roles
+
+Roles used to create and drop job databases:
+
+* DAGs connect as a login user that is a member of the `pinta_airflow` role. They
+  create job databases from the template with the backend role as the owner.
+* The backend connects as a login user that is a member of the `pinta_backend`
+  role. It drops the job databases, which requires owning them.

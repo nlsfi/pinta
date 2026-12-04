@@ -146,7 +146,9 @@ def create_register_update_areas_dag(
 
         primary_connection_uri = config.connection_uri_template("pinta_processing_db")
         job_connection_uri = config.connection_uri_template("pinta_job_db")
-        job_admin_connection_uri = config.connection_uri_template("pinta_job_db_admin")
+        job_airflow_connection_uri = config.connection_uri_template(
+            "pinta_job_db_airflow"
+        )
 
         prod_area_id = "{{ params.id }}"
 
@@ -166,18 +168,16 @@ def create_register_update_areas_dag(
 
         # The editor write privileges were granted by the job database owner,
         # and Postgres only lets the grantor take them back, so the lock runs on
-        # the admin connection instead of the processing worker one.
-        job_admin_db_uri = cast(
+        # the airflow connection instead of the processing worker one.
+        job_airflow_db_uri = cast(
             "str",
-            build_job_connection_uri_task.override(
-                task_id="build_job_admin_connection_uri"
-            )(
-                base_uri=job_admin_connection_uri,
+            build_job_connection_uri_task.override(task_id="build_job_connection_uri")(
+                base_uri=job_airflow_connection_uri,
                 database_name=database_name,
             ),
         )
-        revoke_qgis_write_access = revoke_update_area_write_access(job_admin_db_uri)
-        restore_qgis_write_access = restore_update_area_write_access(job_admin_db_uri)
+        revoke_qgis_write_access = revoke_update_area_write_access(job_airflow_db_uri)
+        restore_qgis_write_access = restore_update_area_write_access(job_airflow_db_uri)
 
         dirty_update_areas = find_dirty_update_areas(job_db_uri)
         restore_areas = find_restore_areas(job_db_uri)
@@ -219,7 +219,7 @@ def create_register_update_areas_dag(
         # before registering every update area. QGIS editors are locked out of
         # update_area for the whole run and let back in only at the very end.
         status_started >> database_name
-        job_admin_db_uri >> revoke_qgis_write_access >> dirty_update_areas
+        job_airflow_db_uri >> revoke_qgis_write_access >> dirty_update_areas
         dissolve_gate >> trigger_dissolve_update_areas >> unregistered_update_areas
         unregistered_update_areas >> registered_areas
         registered_areas >> restore_qgis_write_access
@@ -231,7 +231,7 @@ def create_register_update_areas_dag(
             status_started,
             database_name,
             job_db_uri,
-            job_admin_db_uri,
+            job_airflow_db_uri,
             revoke_qgis_write_access,
             dirty_update_areas,
             restore_areas,

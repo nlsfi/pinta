@@ -25,6 +25,17 @@ SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'backend_user') AS creat
 GRANT "pinta_writer" TO "qgis_editor";
 GRANT "pinta_reader" TO "qgis_viewer";
 GRANT "pinta_processing_worker" TO "processing_worker";
-GRANT "pinta_backend" TO "backend_user";
 
 RESET ROLE;
+
+-- Runs as the admin user: it holds ADMIN OPTION on pinta_backend and
+-- pinta_airflow. CREATEDB is a
+-- role attribute that is not inherited, so the login user needs it itself to
+-- clone job databases from the template.
+SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'airflow_user') AS create_airflow \gset
+\if :create_airflow
+  CREATE ROLE "airflow_user" LOGIN CREATEDB PASSWORD 'airflow_user';
+\endif
+
+GRANT "pinta_backend" TO "backend_user";
+GRANT "pinta_airflow" TO "airflow_user";
