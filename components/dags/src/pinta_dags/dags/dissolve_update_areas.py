@@ -304,7 +304,9 @@ def create_dissolve_update_areas_dag(  # noqa: C901, PLR0915
 
         primary_connection_uri = config.connection_uri_template("pinta_processing_db")
         job_connection_uri = config.connection_uri_template("pinta_job_db")
-        job_admin_connection_uri = config.connection_uri_template("pinta_job_db_admin")
+        job_airflow_connection_uri = config.connection_uri_template(
+            "pinta_job_db_airflow"
+        )
 
         prod_area_id = "{{ params.id }}"
 
@@ -324,19 +326,17 @@ def create_dissolve_update_areas_dag(  # noqa: C901, PLR0915
 
         # The editor write privileges were granted by the job database owner,
         # and Postgres only lets the grantor take them back, so the lock runs on
-        # the admin connection instead of the processing worker one.
-        job_admin_db_uri = cast(
+        # the airflow connection instead of the processing worker one.
+        job_airflow_db_uri = cast(
             "str",
-            build_job_connection_uri_task.override(
-                task_id="build_job_admin_connection_uri"
-            )(
-                base_uri=job_admin_connection_uri,
+            build_job_connection_uri_task.override(task_id="build_job_connection_uri")(
+                base_uri=job_airflow_connection_uri,
                 database_name=database_name,
             ),
         )
-        revoke_qgis_write_access = revoke_update_area_write_access(job_admin_db_uri)
+        revoke_qgis_write_access = revoke_update_area_write_access(job_airflow_db_uri)
         restore_qgis_write_access = restore_update_area_write_access(
-            job_admin_db_uri, enabled=should_restore_write_access()
+            job_airflow_db_uri, enabled=should_restore_write_access()
         )
 
         dirty_update_areas = find_dirty_update_areas(job_db_uri)
@@ -372,7 +372,7 @@ def create_dissolve_update_areas_dag(  # noqa: C901, PLR0915
         # the missing tiles are copied in before any area is dissolved.
         status_started >> database_name
 
-        job_admin_db_uri >> revoke_qgis_write_access >> dirty_update_areas
+        job_airflow_db_uri >> revoke_qgis_write_access >> dirty_update_areas
 
         dirty_update_areas >> ensured_areas >> restore_dem >> dissolved_areas
 
@@ -385,7 +385,7 @@ def create_dissolve_update_areas_dag(  # noqa: C901, PLR0915
             status_started,
             database_name,
             job_db_uri,
-            job_admin_db_uri,
+            job_airflow_db_uri,
             revoke_qgis_write_access,
             dirty_update_areas,
             ensured_areas,

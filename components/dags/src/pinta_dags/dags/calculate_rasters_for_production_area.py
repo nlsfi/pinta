@@ -65,11 +65,12 @@ def create_calculate_rasters_for_production_area_dag(  # noqa: PLR0915
         @task.docker(**config.PINTA_CONTAINER_TASK_ARGS)
         def ensure_job_database(
             primary_connection_uri: str,
-            job_admin_connection_uri: str,
+            job_airflow_connection_uri: str,
             production_area_id: str,
         ) -> None:
             import sqlalchemy
             import sqlmodel
+            from pinta_common import Settings
             from pinta_db import constants as db_constants
             from pinta_db.primary_db.models.management import (
                 ProcessingStatus,
@@ -96,16 +97,17 @@ def create_calculate_rasters_for_production_area_dag(  # noqa: PLR0915
                 area.processing_status = ProcessingStatus.STARTED
                 session.commit()
 
-            admin_engine = sqlalchemy.create_engine(
-                job_admin_connection_uri, isolation_level="AUTOCOMMIT"
+            airflow_engine = sqlalchemy.create_engine(
+                job_airflow_connection_uri, isolation_level="AUTOCOMMIT"
             )
             # Clones the template when the job database does not yet exist; an
             # existing database is kept as-is. The template name defaults to
             # Settings.DB_JOB_TEMPLATE_NAME.
-            with admin_engine.connect() as admin_connection:
+            with airflow_engine.connect() as airflow_connection:
                 database_utils.initialize_db_from_template(
-                    admin_connection,
+                    airflow_connection,
                     database_name,
+                    owner=Settings.DB_JOB_BACKEND_ROLE,
                 )
 
         @task.short_circuit(ignore_downstream_trigger_rules=False)
@@ -197,12 +199,14 @@ def create_calculate_rasters_for_production_area_dag(  # noqa: PLR0915
                     session.commit()
 
         primary_connection_uri = config.connection_uri_template("pinta_processing_db")
-        job_admin_connection_uri = config.connection_uri_template("pinta_job_db_admin")
+        job_airflow_connection_uri = config.connection_uri_template(
+            "pinta_job_db_airflow"
+        )
         prod_area_id = "{{ params.id }}"
 
         ensure_database = ensure_job_database(
             primary_connection_uri,
-            job_admin_connection_uri,
+            job_airflow_connection_uri,
             prod_area_id,
         )
 

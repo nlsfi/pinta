@@ -40,7 +40,9 @@ def create_dag_to_test() -> "DAG":
 @pytest.fixture(autouse=True)
 def mock_airflow_settings(monkeypatch: "pytest.MonkeyPatch") -> None:
     monkeypatch.setenv("AIRFLOW_CONN_PINTA_PROCESSING_DB", "postgres://mockaddr:123/db")
-    monkeypatch.setenv("AIRFLOW_CONN_PINTA_JOB_DB_ADMIN", "postgres://mockaddr:123/db")
+    monkeypatch.setenv(
+        "AIRFLOW_CONN_PINTA_JOB_DB_AIRFLOW", "postgres://mockaddr:123/db"
+    )
     monkeypatch.setenv("AIRFLOW_CONN_PINTA_JOB_DB", "postgres://mockaddr:123/db")
     monkeypatch.setenv(
         "AIRFLOW_VAR_PINTA_DISSOLVE_UPDATE_AREAS_MAX_PARALLEL_PIPELINES", "2"
@@ -54,7 +56,7 @@ def test_dissolve_update_areas_all_tasks() -> None:
         "set_processing_status_started",
         "get_database_name",
         "build_job_connection_uri_task",
-        "build_job_admin_connection_uri",
+        "build_job_connection_uri",
         "revoke_update_area_write_access",
         "should_restore_write_access",
         "find_dirty_update_areas",
@@ -118,7 +120,7 @@ def test_processing_status_tasks() -> None:
         "set_processing_status_started",
         "get_database_name",
         "build_job_connection_uri_task",
-        "build_job_admin_connection_uri",
+        "build_job_connection_uri",
         "revoke_update_area_write_access",
         "find_dirty_update_areas",
         "ensure_dem_preview_coverage",
@@ -133,16 +135,16 @@ def test_processing_status_tasks() -> None:
     assert status_failed.trigger_rule == "one_failed"
 
 
-def test_write_access_lock_uses_admin_connection() -> None:
+def test_write_access_lock_uses_airflow_connection() -> None:
     dag = create_dag_to_test()
 
-    admin_uri = dag.get_task("build_job_admin_connection_uri")
+    airflow_uri = dag.get_task("build_job_connection_uri")
     revoke_write_access = dag.get_task("revoke_update_area_write_access")
     restore_write_access = dag.get_task("restore_update_area_write_access")
 
-    assert "pinta_job_db_admin" in admin_uri.op_kwargs["base_uri"]
+    assert "pinta_job_db_airflow" in airflow_uri.op_kwargs["base_uri"]
     for task in (revoke_write_access, restore_write_access):
-        assert admin_uri.task_id in task.upstream_task_ids
+        assert airflow_uri.task_id in task.upstream_task_ids
 
 
 def test_writer_role_is_forwarded_to_container_tasks() -> None:
