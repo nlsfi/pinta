@@ -32,7 +32,7 @@ seed_connection() {
 }
 
 seed_connection "pinta_processing_db" "${AIRFLOW_SEED_CONN_PINTA_PROCESSING_DB:-}"
-seed_connection "pinta_job_db_admin" "${AIRFLOW_SEED_CONN_PINTA_JOB_DB_ADMIN:-}"
+seed_connection "pinta_job_db_airflow" "${AIRFLOW_SEED_CONN_PINTA_JOB_DB_AIRFLOW:-}"
 seed_connection "pinta_job_db" "${AIRFLOW_SEED_CONN_PINTA_JOB_DB:-}"
 
 exec airflow "$@"
