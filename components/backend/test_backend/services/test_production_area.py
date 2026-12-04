@@ -160,13 +160,13 @@ def test_mark_as_queued_translates_operational_error_to_database_unreachable(
 
 @pytest.fixture
 def mock_drop_database(mocker: MockerFixture) -> mock.MagicMock:
-    """Patch the job-db admin connection and the DROP DATABASE helper."""
+    """Patch the job-db maintenance connection and the DROP DATABASE helper."""
     connection = mock.MagicMock()
     connection_cm = mock.MagicMock()
     connection_cm.__enter__.return_value = connection
     connection_cm.__exit__.return_value = False
     mocker.patch.object(
-        production_area.db, "job_db_admin_connection", return_value=connection_cm
+        production_area.db, "job_db_maintenance_connection", return_value=connection_cm
     )
     return mocker.patch.object(
         production_area.database_utils, "drop_database", autospec=True

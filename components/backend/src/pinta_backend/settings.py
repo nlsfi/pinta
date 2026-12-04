@@ -67,9 +67,9 @@ class Settings(pydantic_settings.BaseSettings):
 
     job_db_host: str = pydantic.Field(validation_alias="DB_JOB_HOST")
     job_db_port: str = pydantic.Field(validation_alias="DB_JOB_PORT")
-    job_db_admin_user: str = pydantic.Field(validation_alias="DB_JOB_ADMIN_USER")
-    job_db_admin_password: pydantic.SecretStr = pydantic.Field(
-        validation_alias="DB_JOB_ADMIN_PASSWORD"
+    job_db_user: str = pydantic.Field(validation_alias="DB_JOB_BACKEND_USER")
+    job_db_password: pydantic.SecretStr = pydantic.Field(
+        validation_alias="DB_JOB_BACKEND_PASSWORD"
     )
     job_db_maintenance_name: str = pydantic.Field(
         default="postgres",
@@ -91,10 +91,10 @@ class Settings(pydantic_settings.BaseSettings):
         )
 
     @property
-    def job_db_admin_uri(self) -> str:
-        """Admin connection URI to the job cluster's maintenance database."""
+    def job_db_maintenance_uri(self) -> str:
+        """Connection URI to the job cluster's maintenance database."""
         return (
-            f"postgresql+psycopg://{self.job_db_admin_user}:{self.job_db_admin_password.get_secret_value()}"
+            f"postgresql+psycopg://{self.job_db_user}:{self.job_db_password.get_secret_value()}"
             f"@{self.job_db_host}:{self.job_db_port}/{self.job_db_maintenance_name}"
         )
 
