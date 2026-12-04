@@ -47,6 +47,28 @@ def create_role(role: str) -> None:
     )
 
 
+def create_role_if_not_exists(role: str) -> None:
+    """Create a new NOLOGIN role and grant membership back to the creator.
+
+    An existing role is left untouched: the migration user has no ADMIN OPTION on
+    roles provisioned with the cluster, and a role that is already a member of the
+    migration user could not be granted back to it.
+    """
+    op.execute(
+        textwrap.dedent(
+            f"""
+    DO $$
+        BEGIN
+        CREATE ROLE {role} WITH NOLOGIN;
+        GRANT {role} TO CURRENT_USER WITH SET TRUE, INHERIT TRUE;
+        EXCEPTION WHEN duplicate_object THEN RAISE NOTICE '%, skipping', SQLERRM USING ERRCODE = SQLSTATE;
+        END
+    $$;
+    """  # noqa: E501
+        )
+    )
+
+
 def drop_role(role: str) -> None:
     """Drop the specified role."""
     op.execute(f"DROP ROLE {role}")
