@@ -61,6 +61,12 @@ class _Settings:
         return os.environ.get("DB_JOB_WRITER_ROLE", "pinta_writer")
 
     @property
+    def DB_JOB_BACKEND_ROLE(self) -> str:  # noqa: N802
+        # Role that owns the job databases the DAGs create, so the backend can
+        # drop them.
+        return os.environ.get("DB_JOB_BACKEND_ROLE", "pinta_backend")
+
+    @property
     def LASTOOLS_DEMO_MODE(self) -> bool:  # noqa: N802
         # When set to a truthy value, LASTools commands are invoked with `-demo`.
         return _is_truthy(os.environ.get("LASTOOLS_DEMO_MODE", ""))
