@@ -113,7 +113,7 @@ def _drop_job_database(database_name: str) -> None:
         raise exceptions.JobDatabaseProtectedError(database_name)
     LOGGER.info("Dropping job database %s", database_name)
     try:
-        with db.job_db_admin_connection() as connection:
+        with db.job_db_maintenance_connection() as connection:
             database_utils.drop_database(connection, database_name)
     except sqlalchemy.exc.OperationalError as exc:
         LOGGER.exception("Job database cluster is not reachable")
