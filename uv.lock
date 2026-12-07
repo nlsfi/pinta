@@ -2563,7 +2563,7 @@ lint = [
 
 [[package]]
 name = "pinta-dags"
-version = "0.1.2"
+version = "0.2.0"
 source = { editable = "components/dags" }
 default-groups = ["dev", "lint"]
 dependencies = [

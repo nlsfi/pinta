@@ -1,6 +1,25 @@
 # CHANGELOG
 
 
+## v0.2.0 (2026-12-07)
+
+### Build System
+
+- **deps**: Require db >=0.3.0 in dependents
+  ([`2bf7582`](https://github.com/nlsfi/pinta/commit/2bf758270ed1ae3325108435962c5b4d2201a982))
+
+- **deps**: Require lib >=0.2.0 in dependents
+  ([`48de16f`](https://github.com/nlsfi/pinta/commit/48de16f9dc678cd4c4f688256a1943273e5bbd19))
+
+- **deps**: Require processing >=0.1.1 in dependents
+  ([`649b9bb`](https://github.com/nlsfi/pinta/commit/649b9bba2613b6b252a7c8104495941f3bd066cf))
+
+### Features
+
+- Use airflow role to connect to job db
+  ([`59ac146`](https://github.com/nlsfi/pinta/commit/59ac14674d4ccff3f79417151c534fd66a49dae0))
+
+
 ## v0.1.2 (2026-12-02)
 
 ### Bug Fixes
