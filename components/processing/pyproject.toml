@@ -9,7 +9,7 @@ dependencies = [
   "laspy",
   "lazrs",
   "pinta-db[shapely,psycopg]>=0.2.0,<0.3",
-  "pinta-lib",
+  "pinta-lib>=0.2.0,<0.3",
   "affine",
   "geopandas",
   "pandas",

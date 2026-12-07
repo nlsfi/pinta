@@ -6,7 +6,7 @@ description = "QGIS plugin component of the elevation production system"
 readme = "README.md"
 dependencies = [
   "pinta-db>=0.2.0,<0.3",
-  "pinta-lib",
+  "pinta-lib>=0.2.0,<0.3",
   "qgis_plugin_tools",
 ]
 
