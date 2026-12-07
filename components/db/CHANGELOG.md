@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v0.3.0 (2026-12-07)
+
+### Build System
+
+- **deps**: Require lib >=0.2.0 in dependents
+  ([`48de16f`](https://github.com/nlsfi/pinta/commit/48de16f9dc678cd4c4f688256a1943273e5bbd19))
+
+### Features
+
+- Create backend and airflow roles in job database
+  ([`f51d025`](https://github.com/nlsfi/pinta/commit/f51d025cc71152607e99576ac92bc8806328b821))
+
+
 ## v0.2.0 (2026-11-24)
 
 ### Features
