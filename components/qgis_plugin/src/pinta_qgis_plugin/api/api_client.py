@@ -42,6 +42,7 @@ class ApiEndpoint(enum.Enum):
 
     workflows = "/workflows"
     production_areas = "/production-areas"
+    health = "/health"
 
 
 # Create a typed decorator wrapper
@@ -149,6 +150,22 @@ class PintaAPIClient(QObject):
             success=True,
         )
 
+    @handle_api_errors(ApiEndpoint.health)
+    def get_versions(self) -> dict[str, Any]:
+        """Returns the component versions reported by the backend health endpoint."""
+        response = self.session.get(
+            f"{self.base_url}{ApiEndpoint.health.value}", timeout=self._timeout
+        )
+        # An unhealthy backend responds with an error status but still reports versions
+        try:
+            versions = response.json().get("versions")
+        except (AttributeError, JSONDecodeError):
+            versions = None
+        if not isinstance(versions, dict):
+            response.raise_for_status()
+            return {}
+        return versions
+
     def _start_workflow(
         self,
         dag_tag: str,
@@ -185,6 +202,10 @@ def _raise_api_error(endpoint: ApiEndpoint, detail: str) -> NoReturn:
         case ApiEndpoint.production_areas:
             raise exceptions.JobDatabaseNotDeletedError(
                 tr("Could not delete production area database"), detail
+            ) from None
+        case ApiEndpoint.health:
+            raise exceptions.VersionsNotFetchedError(
+                tr("Could not fetch component versions"), detail
             ) from None
 
 
