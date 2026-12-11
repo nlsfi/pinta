@@ -209,3 +209,5 @@ tmp
 autouse
 tomllib
 unlink
+ui
+selectable

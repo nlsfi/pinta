@@ -58,3 +58,8 @@ class WorkflowNotStartedError(PintaApiError):
 class JobDatabaseNotDeletedError(PintaApiError):
     def __init__(self, message: str, details: str) -> None:
         super().__init__(message, details)
+
+
+class VersionsNotFetchedError(PintaApiError):
+    def __init__(self, message: str, details: str) -> None:
+        super().__init__(message, details)

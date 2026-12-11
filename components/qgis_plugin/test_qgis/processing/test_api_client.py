@@ -370,3 +370,39 @@ def test_get_api_client_is_cached() -> None:
         api_client.get_api_client.cache_clear()
 
     assert first is second
+
+
+def test_get_versions_returns_versions_even_when_backend_unhealthy(
+    mocker: MockerFixture, client: api_client.PintaAPIClient
+) -> None:
+    mock_get = mocker.patch.object(client.session, "get", autospec=True)
+    mock_get.return_value.status_code = 500
+    mock_get.return_value.json.return_value = {"versions": {"db_version": "0.3.0"}}
+
+    assert client.get_versions() == {"db_version": "0.3.0"}
+    mock_get.assert_called_once()
+    assert mock_get.call_args.args[0] == "http://example.test/health"
+
+
+def test_get_versions_raises_on_error_without_versions(
+    mocker: MockerFixture, client: api_client.PintaAPIClient
+) -> None:
+    mock_get = mocker.patch.object(client.session, "get", autospec=True)
+    mock_get.return_value.json.return_value = {"detail": "nope"}
+    mock_get.return_value.raise_for_status.side_effect = requests.exceptions.HTTPError(
+        response=mock_get.return_value
+    )
+
+    with pytest.raises(exceptions.VersionsNotFetchedError):
+        client.get_versions()
+
+
+def test_get_versions_returns_empty_when_response_has_no_versions(
+    mocker: MockerFixture, client: api_client.PintaAPIClient
+) -> None:
+    mock_get = mocker.patch.object(client.session, "get", autospec=True)
+    mock_get.return_value.json.side_effect = requests.exceptions.JSONDecodeError(
+        "bad", "", 0
+    )
+
+    assert client.get_versions() == {}

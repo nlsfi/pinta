@@ -19,6 +19,7 @@ import logging
 import typing
 
 import qgis_plugin_tools
+from qgis.PyQt.QtWidgets import QAction
 from qgis.utils import iface as utils_iface
 from qgis_plugin_tools.tools import custom_logging
 from qgis_plugin_tools.tools.decorations import log_if_fails
@@ -27,6 +28,7 @@ from qgis_plugin_tools.tools.i18n import tr
 import pinta_qgis_plugin
 from pinta_qgis_plugin import env
 from pinta_qgis_plugin.project import manager
+from pinta_qgis_plugin.ui import about_dialog
 
 if typing.TYPE_CHECKING:
     from qgis.gui import QgisInterface
@@ -41,6 +43,8 @@ class Plugin:
 
     def __init__(self) -> None:
         self._teardown_loggers = lambda: None
+        self._about_action: QAction | None = None
+        self._about_dialog: about_dialog.AboutDialog | None = None
 
     def initGui(self) -> None:  # noqa: N802
         """Init gui."""
@@ -52,6 +56,10 @@ class Plugin:
             message_log_name=tr("Pinta plugin"),
         )
 
+        self._about_action = QAction(tr("About Pinta"), iface.mainWindow())
+        self._about_action.triggered.connect(self.show_about)
+        iface.addPluginToMenu(tr("Pinta"), self._about_action)
+
         if hasattr(iface, "initializationCompleted"):
             iface.initializationCompleted.connect(self.iface_initialization_completed)
 
@@ -62,6 +70,14 @@ class Plugin:
     def unload(self) -> None:
         """Unload plugin."""
         manager.clean_project()
+        if self._about_action is not None:
+            iface.removePluginMenu(tr("Pinta"), self._about_action)
+            self._about_action.deleteLater()
+            self._about_action = None
+        if self._about_dialog is not None:
+            self._about_dialog.close()
+            self._about_dialog.deleteLater()
+            self._about_dialog = None
         self._teardown_loggers()
         self._teardown_loggers = lambda: None
 
@@ -69,3 +85,12 @@ class Plugin:
     def iface_initialization_completed(self) -> None:
         """Executed after initializationCompleted signal is emitted."""
         manager.initialize_project()
+
+    @log_if_fails
+    def show_about(self) -> None:
+        """Open the About Pinta dialog."""
+        if self._about_dialog is not None:
+            self._about_dialog.close()
+            self._about_dialog.deleteLater()
+        self._about_dialog = about_dialog.AboutDialog(iface.mainWindow())
+        self._about_dialog.show()
