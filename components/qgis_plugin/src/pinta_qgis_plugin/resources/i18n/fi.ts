@@ -4,7 +4,7 @@
 <context>
     <name>@default</name>
     <message>
-        <location filename="../../plugin.py" line="49"/>
+        <location filename="../../plugin.py" line="53"/>
         <source>Pinta plugin</source>
         <translation>Pinta lisäosa</translation>
     </message>
@@ -139,12 +139,12 @@
         <translation>Hallitsematon virhe tapahtui</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="182"/>
+        <location filename="../../api/api_client.py" line="199"/>
         <source>Could not start workflow</source>
         <translation>Laskennan käynnistäminen epäonnistui</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="202"/>
+        <location filename="../../api/api_client.py" line="223"/>
         <source>Check log for more details</source>
         <translation>Tarkista loki lisätietojen varalta</translation>
     </message>
@@ -159,7 +159,7 @@
         <translation>Käynnistä vertausmallin työnkulku</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="106"/>
+        <location filename="../../api/api_client.py" line="107"/>
         <source>Reference DEM workflow task created successfully</source>
         <translation>Vertausmallin laskennan työnkulku käynnistettiin onnistuneesti</translation>
     </message>
@@ -209,7 +209,7 @@
         <translation>Tuloskorkeusmalli</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="118"/>
+        <location filename="../../api/api_client.py" line="119"/>
         <source>Dissolve update areas workflow task created successfully</source>
         <translation>Tuloskorkeusmallin päivityksen työnkulku käynnistettiin onnistuneesti </translation>
     </message>
@@ -229,7 +229,7 @@
         <translation>Päivittämättä</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="131"/>
+        <location filename="../../api/api_client.py" line="132"/>
         <source>Register update areas workflow task created successfully</source>
         <translation>Muutosalueiden rekisteröinnin työnkulku käynnistettiin onnistuneesti</translation>
     </message>
@@ -244,12 +244,12 @@
         <translation>Käynnistä muutosalueiden rekisteröinnin työnkulku tuotantoalueelle</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="147"/>
+        <location filename="../../api/api_client.py" line="148"/>
         <source>Production area database deleted successfully</source>
         <translation>Tuotantoalueen tietokanta poistettiin onnistuneesti</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="186"/>
+        <location filename="../../api/api_client.py" line="203"/>
         <source>Could not delete production area database</source>
         <translation>Tuotantoalueen tietokannan poistaminen epäonnistui</translation>
     </message>
@@ -272,6 +272,96 @@
         <location filename="../../project/config/job_layers.py" line="96"/>
         <source>Update area (registered)</source>
         <translation>Muutosalue (rekisteröidyt)</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="70"/>
+        <source>About Pinta</source>
+        <translation>Tietoja Pintasta</translation>
+    </message>
+    <message>
+        <location filename="../../plugin.py" line="74"/>
+        <source>Pinta</source>
+        <translation>Pinta</translation>
+    </message>
+    <message>
+        <location filename="../../api/api_client.py" line="207"/>
+        <source>Could not fetch component versions</source>
+        <translation>Komponenttien versioita ei pystytty hakemaan</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="49"/>
+        <source>Fetching Pinta component versions</source>
+        <translation>Haetaan Pinta-komponenttien versioita</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="80"/>
+        <source>Copy to clipboard</source>
+        <translation>Kopioi leikepöydälle</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="97"/>
+        <source>Versions copied to clipboard</source>
+        <translation>Versionumerot kopioitu leikepöydälle</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="107"/>
+        <source>Fetching versions from backend...</source>
+        <translation>Haetaan versioita sovelluspalvelimelta...</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="123"/>
+        <source>Backend versions could not be fetched: {}</source>
+        <translation>Sovelluspalvelimen versioita ei pystytty hakemaan: {}</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="29"/>
+        <source>QGIS plugin</source>
+        <translation>QGIS plugin</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="33"/>
+        <source>Backend</source>
+        <translation>Sovelluspalvelin</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="33"/>
+        <source>REST API for running workflows</source>
+        <translation>REST API työnkulkujen suorittamiseen</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="34"/>
+        <source>Workflows</source>
+        <translation>Työnkulut</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="34"/>
+        <source>Airflow workflow definitions</source>
+        <translation>Airflow-työnkulkujen määritykset</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="35"/>
+        <source>Processing</source>
+        <translation>Prosessointi</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="35"/>
+        <source>Point cloud and raster processing</source>
+        <translation>Pistepilvien ja rasterien prosessointi</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="39"/>
+        <source>Database</source>
+        <translation>Tietokanta</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="39"/>
+        <source>Database models and migrations</source>
+        <translation>Tietokantamallit ja -migraatiot</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="29"/>
+        <source>Pinta user interface</source>
+        <translation>Pinta käyttöliittymä</translation>
     </message>
 </context>
 </TS>
