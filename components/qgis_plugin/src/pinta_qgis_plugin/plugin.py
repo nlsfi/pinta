@@ -21,9 +21,10 @@ import typing
 import qgis_plugin_tools
 from qgis.PyQt.QtWidgets import QAction
 from qgis.utils import iface as utils_iface
-from qgis_plugin_tools.tools import custom_logging
+from qgis_plugin_tools.tools import custom_logging, version
 from qgis_plugin_tools.tools.decorations import log_if_fails
 from qgis_plugin_tools.tools.i18n import tr
+from qgis_plugin_tools.utils import window_utils
 
 import pinta_qgis_plugin
 from pinta_qgis_plugin import env
@@ -45,6 +46,7 @@ class Plugin:
         self._teardown_loggers = lambda: None
         self._about_action: QAction | None = None
         self._about_dialog: about_dialog.AboutDialog | None = None
+        self._window_title_updater: typing.Callable[[], None] | None = None
 
     def initGui(self) -> None:  # noqa: N802
         """Init gui."""
@@ -60,6 +62,12 @@ class Plugin:
         self._about_action.triggered.connect(self.show_about)
         iface.addPluginToMenu(tr("Pinta"), self._about_action)
 
+        plugin_version = "development" if env.IS_DEVELOPMENT_MODE else version.version()
+        self._window_title_updater = window_utils.create_window_title_updater(
+            plugin_version
+        )
+        iface.mainWindow().windowTitleChanged.connect(self._window_title_updater)
+
         if hasattr(iface, "initializationCompleted"):
             iface.initializationCompleted.connect(self.iface_initialization_completed)
 
@@ -69,6 +77,9 @@ class Plugin:
 
     def unload(self) -> None:
         """Unload plugin."""
+        if self._window_title_updater is not None:
+            iface.mainWindow().windowTitleChanged.disconnect(self._window_title_updater)
+            self._window_title_updater = None
         manager.clean_project()
         if self._about_action is not None:
             iface.removePluginMenu(tr("Pinta"), self._about_action)
