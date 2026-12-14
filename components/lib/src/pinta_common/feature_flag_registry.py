@@ -88,6 +88,13 @@ def _create_registry() -> FeatureFlagRegistry | None:
 
 _registry = _create_registry()
 
+_declared_flags: dict[str, "FeatureFlag"] = {}
+
+
+def list_flags() -> list["FeatureFlag"]:
+    """Return the flags declared so far, in declaration order."""
+    return list(_declared_flags.values())
+
 
 @dataclass(frozen=True)
 class FeatureFlag:
@@ -105,12 +112,14 @@ class FeatureFlag:
             )
         if _registry is None:
             LOGGER.warning("No feature flag registry, development mode is active.")
+            _declared_flags[self.name] = self
             return
         existing = _registry.flag(self.name)
         if existing is None:
             _registry.add(self)
         elif existing != self:
             raise exceptions.FeatureFlagDefinitionError(self.name, "declared twice")
+        _declared_flags[self.name] = self
 
     @property
     def enabled(self) -> bool:

@@ -204,3 +204,37 @@ def test_missing_config_setting_raises(monkeypatch: pytest.MonkeyPatch):
 
     with pytest.raises(exceptions.MissingEnvironmentError):
         feature_flag_registry._create_registry()
+
+
+def test_list_flags_in_development_mode_are_all_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(feature_flag_registry, "_registry", None)
+    monkeypatch.setattr(feature_flag_registry, "_declared_flags", {})
+    FeatureFlag(name="FLAG_A", description="a")
+
+    listed = feature_flag_registry.list_flags()
+
+    assert [flag.name for flag in listed] == ["FLAG_A"]
+    assert all(flag.enabled for flag in listed)
+
+
+@pytest.mark.usefixtures("registry")
+def test_list_flags_reads_state_from_config_file(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(feature_flag_registry, "_declared_flags", {})
+    FeatureFlag(name="FLAG_ON", description="on")
+    FeatureFlag(name="FLAG_OFF", description="off")
+
+    states = {flag.name: flag.enabled for flag in feature_flag_registry.list_flags()}
+
+    assert states == {"FLAG_ON": True, "FLAG_OFF": False}
+
+
+@pytest.mark.usefixtures("registry")
+def test_flag_missing_from_config_file_is_not_listed(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(feature_flag_registry, "_declared_flags", {})
+
+    with pytest.raises(exceptions.MissingFeatureFlagError):
+        FeatureFlag(name="FLAG_UNKNOWN", description="missing")
+
+    assert feature_flag_registry.list_flags() == []
