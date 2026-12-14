@@ -21,6 +21,8 @@ from typing import Any
 
 from qgis_plugin_tools.tools.i18n import tr
 
+from pinta_qgis_plugin.utils.feature_flags import FeatureFlagsResult
+
 PLUGIN_VERSION_KEY = "qgis_plugin_version"
 
 
@@ -60,3 +62,14 @@ def build_rows(
 def rows_to_text(rows: list[tuple[str, str, str]]) -> str:
     """Format rows as tab-separated lines."""
     return "\n".join("\t".join(row) for row in rows)
+
+
+def report_to_text(
+    version_rows: list[tuple[str, str, str]], flags: FeatureFlagsResult
+) -> str:
+    """Format the versions and feature flags sections, each under its header."""
+    flags_body = rows_to_text(flags.rows) if flags.rows else flags.message
+    return (
+        f"{tr('Versions')}\n{rows_to_text(version_rows)}\n\n"
+        f"{tr('Feature flags')}\n{flags_body}"
+    )

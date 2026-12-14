@@ -294,74 +294,109 @@
         <translation>Haetaan Pinta-komponenttien versioita</translation>
     </message>
     <message>
-        <location filename="../../ui/about_dialog.py" line="80"/>
+        <location filename="../../ui/about_dialog.py" line="81"/>
         <source>Copy to clipboard</source>
         <translation>Kopioi leikepöydälle</translation>
     </message>
     <message>
-        <location filename="../../ui/about_dialog.py" line="97"/>
-        <source>Versions copied to clipboard</source>
-        <translation>Versionumerot kopioitu leikepöydälle</translation>
-    </message>
-    <message>
-        <location filename="../../ui/about_dialog.py" line="107"/>
+        <location filename="../../ui/about_dialog.py" line="110"/>
         <source>Fetching versions from backend...</source>
         <translation>Haetaan versioita sovelluspalvelimelta...</translation>
     </message>
     <message>
-        <location filename="../../ui/about_dialog.py" line="123"/>
+        <location filename="../../ui/about_dialog.py" line="126"/>
         <source>Backend versions could not be fetched: {}</source>
         <translation>Sovelluspalvelimen versioita ei pystytty hakemaan: {}</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="29"/>
+        <location filename="../../utils/versions.py" line="31"/>
         <source>QGIS plugin</source>
         <translation>QGIS plugin</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="33"/>
+        <location filename="../../utils/versions.py" line="35"/>
         <source>Backend</source>
         <translation>Sovelluspalvelin</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="33"/>
+        <location filename="../../utils/versions.py" line="35"/>
         <source>REST API for running workflows</source>
         <translation>REST API työnkulkujen suorittamiseen</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="34"/>
+        <location filename="../../utils/versions.py" line="36"/>
         <source>Workflows</source>
         <translation>Työnkulut</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="34"/>
+        <location filename="../../utils/versions.py" line="36"/>
         <source>Airflow workflow definitions</source>
         <translation>Airflow-työnkulkujen määritykset</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="35"/>
+        <location filename="../../utils/versions.py" line="37"/>
         <source>Processing</source>
         <translation>Prosessointi</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="35"/>
+        <location filename="../../utils/versions.py" line="37"/>
         <source>Point cloud and raster processing</source>
         <translation>Pistepilvien ja rasterien prosessointi</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="39"/>
+        <location filename="../../utils/versions.py" line="41"/>
         <source>Database</source>
         <translation>Tietokanta</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="39"/>
+        <location filename="../../utils/versions.py" line="41"/>
         <source>Database models and migrations</source>
         <translation>Tietokantamallit ja -migraatiot</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="29"/>
+        <location filename="../../utils/versions.py" line="31"/>
         <source>Pinta user interface</source>
         <translation>Pinta käyttöliittymä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="100"/>
+        <source>Copied to clipboard</source>
+        <translation>Kopioitu leikepöydälle</translation>
+    </message>
+    <message>
+        <location filename="../../utils/feature_flags.py" line="52"/>
+        <source>{} (from {})</source>
+        <translation>{} (sijainnista {})</translation>
+    </message>
+    <message>
+        <location filename="../../utils/feature_flags.py" line="55"/>
+        <source>{} ({} is not set)</source>
+        <translation>{} ({} ei ole asetettu)</translation>
+    </message>
+    <message>
+        <location filename="../../utils/feature_flags.py" line="63"/>
+        <source>Feature flags file not found: {}</source>
+        <translation>Ominaisuusviputiedostoa ei löytynyt: {}</translation>
+    </message>
+    <message>
+        <location filename="../../utils/feature_flags.py" line="75"/>
+        <source>Enabled</source>
+        <translation>Käytössä</translation>
+    </message>
+    <message>
+        <location filename="../../utils/feature_flags.py" line="75"/>
+        <source>Disabled</source>
+        <translation>Ei käytössä</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="132"/>
+        <source>Versions</source>
+        <translation>Versiot</translation>
+    </message>
+    <message>
+        <location filename="../../ui/about_dialog.py" line="133"/>
+        <source>Feature flags</source>
+        <translation>Ominaisuusvivut</translation>
     </message>
 </context>
 </TS>
