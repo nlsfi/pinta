@@ -49,6 +49,13 @@ def test_fetch_task_stores_error(mocker: MockerFixture) -> None:
 def test_dialog_shows_backend_versions_and_copies(
     mocker: MockerFixture, qtbot: QtBot
 ) -> None:
+    mocker.patch.object(
+        about_dialog.feature_flags,
+        "build_feature_flag_rows",
+        return_value=about_dialog.feature_flags.FeatureFlagsResult(
+            [("FLAG_A", "desc", "Enabled")]
+        ),
+    )
     mocker.patch.object(about_dialog.QgsApplication, "taskManager")
     dialog = about_dialog.AboutDialog()
     qtbot.addWidget(dialog)
@@ -61,6 +68,8 @@ def test_dialog_shows_backend_versions_and_copies(
 
     assert "0.3.0" in dialog._browser.toPlainText()
     assert "0.3.0" in QApplication.clipboard().text()
+    assert "Feature flags" in dialog._browser.toPlainText()
+    assert "FLAG_A\tdesc\tEnabled" in QApplication.clipboard().text()
 
 
 def test_dialog_shows_error_and_keeps_plugin_row(

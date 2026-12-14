@@ -37,7 +37,7 @@ from qgis_plugin_tools.tools.messages import MsgBar
 from qgis_plugin_tools.tools.version import version as plugin_version
 
 from pinta_qgis_plugin.api import api_client
-from pinta_qgis_plugin.utils import versions
+from pinta_qgis_plugin.utils import feature_flags, versions
 
 LOGGER = logging.getLogger(__name__)
 
@@ -68,9 +68,10 @@ class AboutDialog(QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("About Pinta"))
-        self.resize(700, 300)
+        self.resize(700, 450)
         self._task: FetchVersionsTask | None = None
         self._rows: list[tuple[str, str, str]] = []
+        self._flags = feature_flags.build_feature_flag_rows()
 
         self._status_label = QLabel(self)
         self._status_label.setWordWrap(True)
@@ -92,9 +93,11 @@ class AboutDialog(QDialog):
         self._start_fetch()
 
     def copy_to_clipboard(self) -> None:
-        """Copy the table content to the clipboard as tab-separated text."""
-        QApplication.clipboard().setText(versions.rows_to_text(self._rows))
-        MsgBar.info(tr("Versions copied to clipboard"), success=True)
+        """Copy both sections to the clipboard as tab-separated text."""
+        QApplication.clipboard().setText(
+            versions.report_to_text(self._rows, self._flags)
+        )
+        MsgBar.info(tr("Copied to clipboard"), success=True)
 
     def done(self, result: int) -> None:
         """Cancel a pending fetch when the dialog closes."""
@@ -126,9 +129,23 @@ class AboutDialog(QDialog):
 
     def _populate(self, backend_versions: dict[str, Any]) -> None:
         self._rows = versions.build_rows(backend_versions, plugin_version())
-        cells = "".join(
-            "<tr>" + "".join(f"<td>{html.escape(text)}</td>" for text in row) + "</tr>"
-            for row in self._rows
+        versions_title = html.escape(tr("Versions"))
+        feature_flags_title = html.escape(tr("Feature flags"))
+        self._browser.setText(
+            f"<h3>{versions_title}</h3>"
+            + _table(self._rows)
+            + f"<h3>{feature_flags_title}</h3>"
+            + (_table(self._flags.rows) if self._flags.rows else _note(self._flags))
         )
-        table = f'<table cellspacing="0" cellpadding="4">{cells}</table>'
-        self._browser.setText(table)
+
+
+def _table(rows: list[tuple[str, str, str]]) -> str:
+    cells = "".join(
+        "<tr>" + "".join(f"<td>{html.escape(text)}</td>" for text in row) + "</tr>"
+        for row in rows
+    )
+    return f'<table cellspacing="0" cellpadding="4">{cells}</table>'
+
+
+def _note(flags: feature_flags.FeatureFlagsResult) -> str:
+    return f"<p>{html.escape(flags.message)}</p>"
