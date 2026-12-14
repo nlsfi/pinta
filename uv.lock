@@ -3625,11 +3625,11 @@ wheels = [
 
 [[package]]
 name = "qgis-plugin-tools"
-version = "1.0.0"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1f/46/d365e67d7194eb3743079cc4744a51ca6b2941093b5f6f4809e471e4f732/qgis_plugin_tools-1.0.0.tar.gz", hash = "sha256:a98fa40766c0f48704dcd61d61585df14eba763d2ff694914d01223e60191724", size = 47729, upload-time = "2026-03-23T10:11:30.709Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5f/f5/081da7edca722c002e92f00e25dc4d5128ff8eefc76ce100325ee50cd83d/qgis_plugin_tools-2.2.0.tar.gz", hash = "sha256:3c45276c4b12370c3cb1e7564a32d0f3c64701e3f3b89659d2309387d9af7c7a", size = 41550, upload-time = "2026-12-14T08:02:10.329Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d4/b4/921821da0c39f927edb64ab2995314c6b5fafefadb092fa633a18d61d7cc/qgis_plugin_tools-1.0.0-py3-none-any.whl", hash = "sha256:b26c5202a1dc60db98425aa790d795a5194f10c8dadbab1d3cbc7dae1d94003d", size = 60305, upload-time = "2026-03-23T10:11:31.914Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/5c/fa1349a829b82f0800d2f098ee729f691b163dd1c4135c3009e02db7f709/qgis_plugin_tools-2.2.0-py3-none-any.whl", hash = "sha256:ba7bc1d150aced6df5fc25cc77d8d757bb1292097f487c143807c9a0585e4164", size = 64994, upload-time = "2026-12-14T08:02:09.352Z" },
 ]
 
 [[package]]
