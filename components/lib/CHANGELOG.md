@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.3.0 (2026-12-15)
+
+### Features
+
+- List all declared feature flags
+  ([`b00847e`](https://github.com/nlsfi/pinta/commit/b00847e64a7ae621821b54f9e4191dbf8d947f33))
+
+
 ## v0.2.0 (2026-12-07)
 
 ### Features
