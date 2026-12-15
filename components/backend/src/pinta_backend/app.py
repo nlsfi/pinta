@@ -11,7 +11,7 @@ from collections.abc import AsyncGenerator
 import fastapi
 
 import pinta_backend
-from pinta_backend import middlewares, routes, utils
+from pinta_backend import middlewares, notifications, routes, utils
 
 
 def setup_uvicorn_loggers() -> None:
@@ -40,6 +40,7 @@ async def application_lifespan(
     pinta_backend.LOGGER.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
 
     yield
+    await notifications.get_notifier().shutdown()
 
 
 api = fastapi.FastAPI(

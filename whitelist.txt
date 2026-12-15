@@ -211,3 +211,7 @@ tomllib
 unlink
 ui
 selectable
+keepalive
+nowait
+preload
+xcom

@@ -57,6 +57,21 @@ port 3011. From this directory, the equivalent local command is
 FastAPI serves the interactive Openapi spec at
 `http://localhost:3011/docs`.
 
+## Workflow notifications
+
+Clients can be told when a workflow run they started has finished:
+
+1. Send a stable per-session id in the `X-Pinta-Client-Id` header of
+   `POST /workflows/{dag_tag}`. The backend then polls Airflow for that run
+   (`PINTA_BACKEND_WORKFLOW_POLL_INTERVAL_SECONDS`, default 5).
+2. Listen to `GET /events?client_id=<id>`, a server-sent events stream. Each
+   `data:` line is a JSON `WorkflowEvent`: `type` (`workflow_finished`), `dag_id`,
+   `dag_run_id`, `state` (`success` or `failed`) and, for failures, `error`
+   with `summary` (last exception line) and `details` (task log tail).
+
+Pending events and run tracking are kept in memory, so run a single worker and
+note that they are lost on restart.
+
 ## Building the container
 
 Build targets:

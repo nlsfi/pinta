@@ -6,6 +6,7 @@
 import functools
 import json
 import logging
+import re
 from collections.abc import Callable
 from typing import Any, TypeVar
 
@@ -13,9 +14,12 @@ import jsonschema
 from airflow_client.client import ApiClient, Configuration
 from airflow_client.client.api.dag_api import DAGApi
 from airflow_client.client.api.dag_run_api import DagRunApi
+from airflow_client.client.api.task_instance_api import TaskInstanceApi
+from airflow_client.client.api.x_com_api import XComApi
 from airflow_client.client.exceptions import (
     ApiException,
     BadRequestException,
+    NotFoundException,
     UnauthorizedException,
 )
 from airflow_client.client.models.dag_collection_response import (
@@ -23,14 +27,26 @@ from airflow_client.client.models.dag_collection_response import (
 )
 from airflow_client.client.models.dag_details_response import DAGDetailsResponse
 from airflow_client.client.models.dag_run_response import DAGRunResponse
+from airflow_client.client.models.dag_run_state import DagRunState
+from airflow_client.client.models.task_instance_response import (
+    TaskInstanceResponse,
+)
 from airflow_client.client.models.trigger_dag_run_post_body import TriggerDAGRunPostBody
 from fastapi import concurrency
 
-from pinta_backend import airflow_auth, exceptions, settings
+from pinta_backend import airflow_auth, exceptions, models, settings
 
 LOGGER = logging.getLogger(__name__)
 
 T = TypeVar("T")
+
+ANSI_ESCAPE_PATTERN = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+EXCEPTION_LINE_PATTERN = re.compile(r"^[\w.]*(Error|Exception)(:|$)")
+FAILURE_LOG_TAIL_LINES = 20
+MAX_TRIGGER_DEPTH = 3
+TRIGGER_RUN_ID_XCOM_KEY = "trigger_run_id"
+# Raised by the docker operator after the container's own exception was logged.
+GENERIC_EXCEPTION_PREFIX = "DockerContainerFailedException"
 
 
 class AirflowClient:
@@ -77,6 +93,51 @@ class AirflowClient:
                 ) from exc
 
         return await self._call_with_retry(_trigger)
+
+    async def get_dag_run_state(self, dag_id: str, dag_run_id: str) -> DagRunState:
+        """Return the current state of a DAG run."""
+
+        def _fetch(api_client: ApiClient) -> DAGRunResponse:
+            return DagRunApi(api_client).get_dag_run(dag_id, dag_run_id)
+
+        return (await self._call_with_retry(_fetch)).state
+
+    async def get_failure_error(
+        self, dag_id: str, dag_run_id: str
+    ) -> models.WorkflowError | None:
+        """Return the log tail of the first failed task of a DAG run, if any.
+
+        A failed task that triggered another DAG run is followed into that run.
+        """
+
+        def _fetch(api_client: ApiClient) -> list[str] | None:
+            task_api = TaskInstanceApi(api_client)
+            run_dag_id, run_id = dag_id, dag_run_id
+            for _ in range(MAX_TRIGGER_DEPTH + 1):
+                failed = task_api.get_task_instances(
+                    run_dag_id, run_id, state=["failed"]
+                ).task_instances
+                if not failed:
+                    return None
+                task = failed[0]
+                child = _find_triggered_run(api_client, run_dag_id, run_id, task)
+                if child is None:
+                    break
+                run_dag_id, run_id = child
+            log = task_api.get_log_without_preload_content(
+                run_dag_id,
+                run_id,
+                task.task_id,
+                task.try_number,
+                full_content=True,
+                map_index=task.map_index,
+                accept="application/x-ndjson",
+            )
+            entries = [json.loads(line) for line in log.data.decode().splitlines()]
+            return _log_lines(entries)
+
+        lines = await self._call_with_retry(_fetch)
+        return _build_workflow_error(lines) if lines else None
 
     async def _find_dag_id_by_tag(self, tag: str) -> str:
         """Return the dag_id of the single DAG carrying `tag`."""
@@ -175,3 +236,62 @@ def _build_param_schema(params: dict[str, Any]) -> dict[str, Any]:
 def _format_jsonschema_error(exc: jsonschema.ValidationError) -> str:
     path = ".".join(str(p) for p in exc.absolute_path)
     return f"{path}: {exc.message}" if path else exc.message
+
+
+def _find_triggered_run(
+    api_client: ApiClient,
+    dag_id: str,
+    dag_run_id: str,
+    task: TaskInstanceResponse,
+) -> tuple[str, str] | None:
+    """Return (dag_id, run_id) of the DAG run a failed trigger task started."""
+    try:
+        xcom = XComApi(api_client).get_xcom_entry(
+            dag_id,
+            task.task_id,
+            dag_run_id,
+            TRIGGER_RUN_ID_XCOM_KEY,
+            map_index=task.map_index,
+        )
+    except NotFoundException:
+        return None
+    runs = (
+        DagRunApi(api_client)
+        .get_dag_runs("~", run_id_pattern=str(xcom.actual_instance.value), limit=1)
+        .dag_runs
+    )
+    return (runs[0].dag_id, runs[0].dag_run_id) if runs else None
+
+
+def _log_lines(entries: list[dict[str, Any]]) -> list[str]:
+    """Normalize structured Airflow log entries into plain, non-empty lines.
+
+    Airflow only returns the exception of a failed task in ``error_detail`` of
+    the ndjson log format, so it is appended after the entry's message.
+    """
+    lines: list[str] = []
+    for entry in entries:
+        lines.append(str(entry.get("event", "")))
+        lines.extend(
+            f"{detail.get('exc_type')}: {detail.get('exc_value')}"
+            for detail in entry.get("error_detail") or []
+        )
+    return [
+        stripped
+        for line in lines
+        if (stripped := ANSI_ESCAPE_PATTERN.sub("", line).strip())
+    ]
+
+
+def _build_workflow_error(lines: list[str]) -> models.WorkflowError:
+    """Summarize a task log by its last exception line and keep the tail as details.
+
+    The summary is empty when the log has no ``SomeError: message`` line.
+    """
+    tail = lines[-FAILURE_LOG_TAIL_LINES:]
+    candidates = [line for line in reversed(tail) if EXCEPTION_LINE_PATTERN.match(line)]
+    summary = next(
+        (line for line in candidates if not line.startswith(GENERIC_EXCEPTION_PREFIX)),
+        candidates[0] if candidates else "",
+    )
+    return models.WorkflowError(summary=summary, details="\n".join(tail))

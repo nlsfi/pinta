@@ -11,7 +11,15 @@ from typing import Annotated, Any
 import fastapi
 from fastapi import responses
 
-from pinta_backend import airflow_client, db, exceptions, models, settings, utils
+from pinta_backend import (
+    airflow_client,
+    db,
+    exceptions,
+    models,
+    notifications,
+    settings,
+    utils,
+)
 from pinta_backend.i18n import _, get_language
 from pinta_backend.services import production_area
 
@@ -101,6 +109,7 @@ async def trigger_workflow(
     dag_tag: str,
     client: AirflowClientDependency,
     payload: models.WorkflowTriggerRequest | None = None,
+    client_id: Annotated[str | None, fastapi.Header(alias="X-Pinta-Client-Id")] = None,
 ) -> models.WorkflowRunStarted:
     """Trigger the Airflow DAG carrying ``dag_tag`` and return its run id."""
     parameters = payload.parameters if payload is not None else None
@@ -152,10 +161,24 @@ async def trigger_workflow(
             detail=_("Airflow returned an error: {error}.").format(error=exc.message),
         ) from exc
 
+    if client_id:
+        notifications.get_notifier().track_run(
+            client_id, client, run.dag_id, run.dag_run_id
+        )
     return models.WorkflowRunStarted(
         message=_("Workflow run started."),
         dag_id=run.dag_id,
         dag_run_id=run.dag_run_id,
+    )
+
+
+@router.get("/events", response_class=responses.StreamingResponse)
+async def workflow_events(client_id: str) -> responses.StreamingResponse:
+    """Stream finished-workflow events (server-sent events) to the client."""
+    return responses.StreamingResponse(
+        notifications.get_notifier().subscribe(client_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 

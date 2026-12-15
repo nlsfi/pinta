@@ -44,11 +44,12 @@ def backend_with_stub_airflow(
     monkeypatch.setenv("AIRFLOW_USERNAME", STUB_AIRFLOW_USERNAME)
     monkeypatch.setenv("AIRFLOW_PASSWORD", STUB_AIRFLOW_PASSWORD)
 
-    from pinta_backend import airflow_client, app, settings
+    from pinta_backend import airflow_client, app, notifications, settings
 
     def _clear_caches() -> None:
         settings.get_settings.cache_clear()
         airflow_client.get_airflow_client.cache_clear()
+        notifications.get_notifier.cache_clear()
 
     _clear_caches()
     app.api.dependency_overrides.clear()

@@ -4,7 +4,7 @@
 # Licensed under the MIT License; see the repository LICENSE file.
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 import pydantic
 
@@ -58,6 +58,23 @@ class WorkflowRunStarted(pydantic.BaseModel):
     message: str
     dag_id: str
     dag_run_id: str
+
+
+class WorkflowError(pydantic.BaseModel):
+    """Failure reason of a workflow run."""
+
+    summary: str
+    details: str
+
+
+class WorkflowEvent(pydantic.BaseModel):
+    """Server-sent event sent to the client that started a finished workflow run."""
+
+    type: Literal["workflow_finished"] = "workflow_finished"
+    dag_id: str
+    dag_run_id: str
+    state: Literal["success", "failed"]
+    error: WorkflowError | None = None
 
 
 class JobDatabaseDeleted(pydantic.BaseModel):

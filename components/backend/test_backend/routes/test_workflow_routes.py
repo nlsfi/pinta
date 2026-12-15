@@ -34,6 +34,27 @@ def _yields(value: Any | None = None) -> Any:
     return _cm
 
 
+def test_trigger_workflow_tracks_run_when_client_id_header_given(
+    client_with_mock_airflow: testclient.TestClient,
+    mock_airflow_client: mock.AsyncMock,
+    mock_mark_as_queued: mock.MagicMock,
+    mocker: MockerFixture,
+) -> None:
+    mock_mark_as_queued.side_effect = _yields()
+    mock_airflow_client.trigger_dag_by_tag.return_value = _dag_run()
+    track_run = mocker.patch.object(
+        routes.notifications, "get_notifier"
+    ).return_value.track_run
+
+    client_with_mock_airflow.post(
+        "/workflows/hello", headers={"X-Pinta-Client-Id": "c1"}
+    )
+
+    track_run.assert_called_once_with(
+        "c1", mock_airflow_client, "print_hello_world", "manual__1"
+    )
+
+
 def test_trigger_workflow_returns_dag_run_on_success(
     client_with_mock_airflow: testclient.TestClient,
     mock_airflow_client: mock.AsyncMock,
