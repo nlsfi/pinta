@@ -31,6 +31,19 @@ def _require_bearer(request: fastapi.Request) -> None:
         raise fastapi.HTTPException(status_code=401, detail="Unauthorized")
 
 
+def _dag_run_response(dag_id: str, dag_run_id: str, run_state: str) -> dict[str, Any]:
+    return {
+        "dag_id": dag_id,
+        "dag_display_name": "Print hello world",
+        "dag_run_id": dag_run_id,
+        "dag_versions": [],
+        "logical_date": None,
+        "run_after": "2026-05-25T00:00:00Z",
+        "run_type": "manual",
+        "state": run_state,
+    }
+
+
 def build_stub_airflow() -> tuple[fastapi.FastAPI, StubAirflowState]:
     """Return a FastAPI app that fakes the Airflow REST endpoints we use."""
     state: StubAirflowState = {"token_requests": [], "trigger_requests": []}
@@ -123,15 +136,12 @@ def build_stub_airflow() -> tuple[fastapi.FastAPI, StubAirflowState]:
         payload: dict[str, Any],
     ) -> dict[str, Any]:
         state["trigger_requests"].append({"dag_id": dag_id, "payload": payload})
-        return {
-            "dag_id": dag_id,
-            "dag_display_name": "Print hello world",
-            "dag_run_id": f"manual__{uuid.uuid4()}",
-            "dag_versions": [],
-            "logical_date": None,
-            "run_after": "2026-05-25T00:00:00Z",
-            "run_type": "manual",
-            "state": "queued",
-        }
+        return _dag_run_response(dag_id, f"manual__{uuid.uuid4()}", "queued")
+
+    @stub.get(
+        "/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}", dependencies=bearer_required
+    )
+    async def get_dag_run(dag_id: str, dag_run_id: str) -> dict[str, Any]:
+        return _dag_run_response(dag_id, dag_run_id, "success")
 
     return stub, state

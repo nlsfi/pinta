@@ -3,6 +3,7 @@
 # This file is part of the Pinta.
 # Licensed under the MIT License; see the repository LICENSE file.
 
+import json
 import types
 from typing import Any
 from unittest import mock
@@ -11,6 +12,7 @@ import pytest
 from airflow_client.client.exceptions import (
     ApiException,
     BadRequestException,
+    NotFoundException,
     ServiceException,
     UnauthorizedException,
 )
@@ -300,3 +302,139 @@ async def test_trigger_dag_by_tag_raises_invalid_parameters_on_bad_request(
         await client.trigger_dag_by_tag("unique", conf={})
 
     assert "'folder'" in excinfo.value.message
+
+
+def _patch_task_instance_api(
+    mocker: Any, failed_tasks: list[types.SimpleNamespace], log_lines: list[str]
+) -> mock.Mock:
+    api = mock.Mock()
+    api.get_task_instances.return_value = types.SimpleNamespace(
+        task_instances=failed_tasks
+    )
+    api.get_log_without_preload_content.return_value = types.SimpleNamespace(
+        data="\n".join(json.dumps({"event": line}) for line in log_lines).encode()
+    )
+    mocker.patch.object(ac_module, "TaskInstanceApi", return_value=api)
+    xcom_api = mock.Mock()
+    xcom_api.get_xcom_entry.side_effect = NotFoundException(status=404)
+    mocker.patch.object(ac_module, "XComApi", return_value=xcom_api)
+    return api
+
+
+async def test_get_failure_error_returns_log_tail_of_first_failed_task(
+    client: ac_module.AirflowClient, mocker: Any
+) -> None:
+    _patch_token_exchange(client, mocker)
+    task = types.SimpleNamespace(task_id="t1", try_number=2, map_index=-1)
+    api = _patch_task_instance_api(mocker, [task], ["step", "ValueError: boom"])
+
+    error = await client.get_failure_error("dag", "run1")
+
+    assert error is not None
+    assert error.summary == "ValueError: boom"
+    assert api.get_log_without_preload_content.call_args.args[:4] == (
+        "dag",
+        "run1",
+        "t1",
+        2,
+    )
+
+
+async def test_get_failure_error_follows_triggered_run(
+    client: ac_module.AirflowClient, mocker: Any
+) -> None:
+    _patch_token_exchange(client, mocker)
+    parent_task = types.SimpleNamespace(task_id="trigger", try_number=1, map_index=-1)
+    child_task = types.SimpleNamespace(task_id="work", try_number=1, map_index=-1)
+    api = _patch_task_instance_api(mocker, [], ["ValueError: real cause"])
+    api.get_task_instances.side_effect = [
+        types.SimpleNamespace(task_instances=[parent_task]),
+        types.SimpleNamespace(task_instances=[child_task]),
+    ]
+    xcom_api = mock.Mock()
+    xcom_api.get_xcom_entry.side_effect = [
+        types.SimpleNamespace(actual_instance=types.SimpleNamespace(value="child_run")),
+        NotFoundException(status=404),
+    ]
+    mocker.patch.object(ac_module, "XComApi", return_value=xcom_api)
+    run_api = mock.Mock()
+    run_api.get_dag_runs.return_value = types.SimpleNamespace(
+        dag_runs=[types.SimpleNamespace(dag_id="child_dag", dag_run_id="child_run")]
+    )
+    mocker.patch.object(ac_module, "DagRunApi", return_value=run_api)
+
+    error = await client.get_failure_error("parent_dag", "parent_run")
+
+    assert error is not None
+    assert error.summary == "ValueError: real cause"
+    assert api.get_log_without_preload_content.call_args.args[:3] == (
+        "child_dag",
+        "child_run",
+        "work",
+    )
+
+
+async def test_get_failure_error_returns_none_without_failed_tasks(
+    client: ac_module.AirflowClient, mocker: Any
+) -> None:
+    _patch_token_exchange(client, mocker)
+    _patch_task_instance_api(mocker, [], [])
+
+    assert await client.get_failure_error("dag", "run1") is None
+
+
+def test_build_workflow_error_prefers_specific_exception_over_docker_failure() -> None:
+    lines = [
+        "ValueError: no raster data",
+        "DockerContainerFailedException: Docker container failed: {'StatusCode': 1}",
+    ]
+
+    assert (
+        ac_module._build_workflow_error(lines).summary == "ValueError: no raster data"
+    )
+
+
+def test_build_workflow_error_uses_last_exception_line_as_summary() -> None:
+    lines = ["start", "ValueError: boom", "cleaning up"]
+
+    error = ac_module._build_workflow_error(lines)
+
+    assert error.summary == "ValueError: boom"
+    assert error.details == "\n".join(lines)
+
+
+def test_build_workflow_error_ignores_non_exception_lines_with_the_word() -> None:
+    lines = ["Exception rendering Jinja template for task 'x'", "Task failed"]
+
+    assert ac_module._build_workflow_error(lines).summary == ""
+
+
+def test_build_workflow_error_has_empty_summary_without_exception_line_and_limits_tail() -> (
+    None
+):
+    lines = [f"line {i}" for i in range(50)]
+
+    error = ac_module._build_workflow_error(lines)
+
+    assert error.summary == ""
+    assert error.details.splitlines()[0] == "line 30"
+
+
+def test_log_lines_strips_ansi_and_blank_entries() -> None:
+    entries = [{"event": "\x1b[31mred\x1b[0m"}, {"event": "  "}, {"event": "plain"}]
+
+    assert ac_module._log_lines(entries) == ["red", "plain"]
+
+
+def test_log_lines_append_error_detail_after_event() -> None:
+    entries = [
+        {
+            "event": "Task failed with exception",
+            "error_detail": [{"exc_type": "KeyError", "exc_value": "'conn'"}],
+        }
+    ]
+
+    assert ac_module._log_lines(entries) == [
+        "Task failed with exception",
+        "KeyError: 'conn'",
+    ]

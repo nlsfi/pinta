@@ -47,6 +47,10 @@ class Settings(pydantic_settings.BaseSettings):
         default=3011,
         validation_alias="PINTA_BACKEND_PORT",
     )
+    workflow_poll_interval_seconds: float = pydantic.Field(
+        default=5.0,
+        validation_alias="PINTA_BACKEND_WORKFLOW_POLL_INTERVAL_SECONDS",
+    )
     development_mode: bool = pydantic.Field(
         default=False,
         validation_alias="PINTA_DEVELOPMENT_MODE",

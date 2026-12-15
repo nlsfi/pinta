@@ -3,6 +3,8 @@
 # This file is part of the Pinta.
 # Licensed under the MIT License; see the repository LICENSE file.
 
+import json
+
 import httpx
 from pinta_common import constants
 
@@ -61,3 +63,26 @@ def test_integration_rejects_wrong_param_type_before_trigger(
     assert "name" in response.json()["detail"]
     # Validation runs before any trigger — Airflow should not see this request.
     assert state["trigger_requests"] == []
+
+
+def test_integration_finished_run_is_streamed_to_triggering_client(
+    backend_with_stub_airflow: str,
+) -> None:
+    response = httpx.post(
+        f"{backend_with_stub_airflow}/workflows/{DAG_TAG}",
+        headers={"X-Pinta-Client-Id": "client-1"},
+        timeout=10,
+    )
+    dag_run_id = response.json()["dag_run_id"]
+
+    with httpx.stream(
+        "GET",
+        f"{backend_with_stub_airflow}/events",
+        params={"client_id": "client-1"},
+        timeout=10,
+    ) as events:
+        data = next(line for line in events.iter_lines() if line.startswith("data: "))
+
+    event = json.loads(data.removeprefix("data: "))
+    assert event["dag_run_id"] == dag_run_id
+    assert event["state"] == "success"
