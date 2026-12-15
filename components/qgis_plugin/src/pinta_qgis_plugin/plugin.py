@@ -28,8 +28,10 @@ from qgis_plugin_tools.utils import window_utils
 
 import pinta_qgis_plugin
 from pinta_qgis_plugin import env
+from pinta_qgis_plugin.api import api_client, notifications
 from pinta_qgis_plugin.project import manager
 from pinta_qgis_plugin.ui import about_dialog
+from pinta_qgis_plugin.utils import messages
 
 if typing.TYPE_CHECKING:
     from qgis.gui import QgisInterface
@@ -68,6 +70,10 @@ class Plugin:
         )
         iface.mainWindow().windowTitleChanged.connect(self._window_title_updater)
 
+        listener = notifications.get_event_listener()
+        listener.workflow_event.connect(messages.show_workflow_result)
+        api_client.get_api_client().workflow_started.connect(listener.ensure_connected)
+
         if hasattr(iface, "initializationCompleted"):
             iface.initializationCompleted.connect(self.iface_initialization_completed)
 
@@ -80,6 +86,12 @@ class Plugin:
         if self._window_title_updater is not None:
             iface.mainWindow().windowTitleChanged.disconnect(self._window_title_updater)
             self._window_title_updater = None
+        listener = notifications.get_event_listener()
+        listener.stop()
+        listener.workflow_event.disconnect(messages.show_workflow_result)
+        api_client.get_api_client().workflow_started.disconnect(
+            listener.ensure_connected
+        )
         manager.clean_project()
         if self._about_action is not None:
             iface.removePluginMenu(tr("Pinta"), self._about_action)

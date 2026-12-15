@@ -19,6 +19,7 @@
 import enum
 import functools
 import logging
+import uuid
 from collections.abc import Callable
 from typing import Any, NoReturn, ParamSpec, TypeVar
 
@@ -77,13 +78,15 @@ class PintaAPIClient(QObject):
     def __init__(self, base_url: str, timeout: int = 10) -> None:
         super().__init__()
         self.base_url = base_url.rstrip("/")
+        self.client_id = str(uuid.uuid4())
 
         self.session = requests.Session()
         self.session.headers.update(
             {
                 "Accept-Language": QgsSettings().value(
                     "locale/userLocale", QLocale().name()
-                )
+                ),
+                "X-Pinta-Client-Id": self.client_id,
             }
         )
         if env.IS_DEVELOPMENT_MODE:

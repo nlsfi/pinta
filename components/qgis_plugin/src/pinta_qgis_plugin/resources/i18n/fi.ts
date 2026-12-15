@@ -4,7 +4,7 @@
 <context>
     <name>@default</name>
     <message>
-        <location filename="../../plugin.py" line="55"/>
+        <location filename="../../plugin.py" line="57"/>
         <source>Pinta plugin</source>
         <translation>Pinta lisäosa</translation>
     </message>
@@ -124,17 +124,17 @@
         <translation>Virhe oli: {}</translation>
     </message>
     <message>
-        <location filename="../../utils/messages.py" line="50"/>
+        <location filename="../../utils/messages.py" line="53"/>
         <source>An unhandled exception occurred. Check the log for more details.</source>
         <translation>Hallitsematon virhe tapahtui. Tarkista loki lisätietojen varalta.</translation>
     </message>
     <message>
-        <location filename="../../utils/messages.py" line="45"/>
+        <location filename="../../utils/messages.py" line="48"/>
         <source>Error occurred</source>
         <translation>Virhe tapahtui</translation>
     </message>
     <message>
-        <location filename="../../utils/messages.py" line="49"/>
+        <location filename="../../utils/messages.py" line="52"/>
         <source>Unhandled exception occurred</source>
         <translation>Hallitsematon virhe tapahtui</translation>
     </message>
@@ -149,12 +149,12 @@
         <translation>Laskentaa ei voi käynnistää, kun tasoja on muokkaustilassa. Tallenna muutokset ja poistu muokkaustilasta.</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="199"/>
+        <location filename="../../api/api_client.py" line="202"/>
         <source>Could not start workflow</source>
         <translation>Laskennan käynnistäminen epäonnistui</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="223"/>
+        <location filename="../../api/api_client.py" line="226"/>
         <source>Check log for more details</source>
         <translation>Tarkista loki lisätietojen varalta</translation>
     </message>
@@ -169,7 +169,7 @@
         <translation>Käynnistä vertausmallin työnkulku</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="107"/>
+        <location filename="../../api/api_client.py" line="110"/>
         <source>Reference DEM workflow task created successfully</source>
         <translation>Vertausmallin laskennan työnkulku käynnistettiin onnistuneesti</translation>
     </message>
@@ -219,7 +219,7 @@
         <translation>Tuloskorkeusmalli</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="119"/>
+        <location filename="../../api/api_client.py" line="122"/>
         <source>Dissolve update areas workflow task created successfully</source>
         <translation>Tuloskorkeusmallin päivityksen työnkulku käynnistettiin onnistuneesti </translation>
     </message>
@@ -239,7 +239,7 @@
         <translation>Päivittämättä</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="132"/>
+        <location filename="../../api/api_client.py" line="135"/>
         <source>Register update areas workflow task created successfully</source>
         <translation>Muutosalueiden rekisteröinnin työnkulku käynnistettiin onnistuneesti</translation>
     </message>
@@ -254,12 +254,12 @@
         <translation>Käynnistä muutosalueiden rekisteröinnin työnkulku tuotantoalueelle</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="148"/>
+        <location filename="../../api/api_client.py" line="151"/>
         <source>Production area database deleted successfully</source>
         <translation>Tuotantoalueen tietokanta poistettiin onnistuneesti</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="203"/>
+        <location filename="../../api/api_client.py" line="206"/>
         <source>Could not delete production area database</source>
         <translation>Tuotantoalueen tietokannan poistaminen epäonnistui</translation>
     </message>
@@ -289,12 +289,12 @@
         <translation>Tietoja Pintasta</translation>
     </message>
     <message>
-        <location filename="../../plugin.py" line="85"/>
+        <location filename="../../plugin.py" line="97"/>
         <source>Pinta</source>
         <translation>Pinta</translation>
     </message>
     <message>
-        <location filename="../../api/api_client.py" line="207"/>
+        <location filename="../../api/api_client.py" line="210"/>
         <source>Could not fetch component versions</source>
         <translation>Komponenttien versioita ei pystytty hakemaan</translation>
     </message>
@@ -417,6 +417,41 @@
         <location filename="../../utils/versions.py" line="45"/>
         <source>Applied migration revision of the database</source>
         <translation>Tietokantamigraation versio</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="103"/>
+        <source>{workflow} finished</source>
+        <translation>{workflow} valmistunut</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="115"/>
+        <source>See the log for details.</source>
+        <translation>Tarkista lisätiedot lokista.</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="118"/>
+        <source>{workflow} failed</source>
+        <translation>{workflow} epäonnistui</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="127"/>
+        <source>Reference DEM workflow</source>
+        <translation>Vertausmallin laskennan työnkulku</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="130"/>
+        <source>Dissolve update areas workflow</source>
+        <translation>Tuloskorkeusmallin päivityksen työnkulku</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="131"/>
+        <source>Register update areas workflow</source>
+        <translation>Muutosalueiden rekisteröinnin työnkulku</translation>
+    </message>
+    <message>
+        <location filename="../../utils/messages.py" line="133"/>
+        <source>Workflow {dag_id}</source>
+        <translation>Työnkulku {dag_id}</translation>
     </message>
 </context>
 </TS>
