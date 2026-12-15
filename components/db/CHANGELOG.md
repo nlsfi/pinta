@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.3.1 (2026-12-15)
+
+### Build System
+
+- **deps**: Require lib >=0.3.0 in dependents
+  ([`577e407`](https://github.com/nlsfi/pinta/commit/577e407a503355a1f3186eea0184dc4015055a4a))
+
+
 ## v0.3.0 (2026-12-07)
 
 ### Build System
