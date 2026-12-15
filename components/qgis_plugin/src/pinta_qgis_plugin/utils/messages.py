@@ -20,16 +20,19 @@ import functools
 import logging
 import typing
 
+from pinta_common import constants
 from qgis.PyQt.QtWidgets import QMessageBox, QWidget
 from qgis.utils import iface as utils_iface
 from qgis_plugin_tools.tools.exceptions import QgsPluginException
 from qgis_plugin_tools.tools.i18n import tr
+from qgis_plugin_tools.tools.messages import MsgBar
 
 if typing.TYPE_CHECKING:
     from qgis.gui import QgisInterface
 
 iface = typing.cast("QgisInterface", utils_iface)
 
+MAX_BAR_SUMMARY_LENGTH = 100
 LOGGER = logging.getLogger(__name__)
 
 
@@ -91,3 +94,40 @@ def ask_confirmation(
     message_box.show()
     message_box.activateWindow()
     return message_box.exec() == QMessageBox.Yes
+
+
+def show_workflow_result(event: dict[str, typing.Any]) -> None:
+    """Show a message bar item that stays until closed for a finished workflow."""
+    workflow = _workflow_name(event.get("dag_id", ""))
+    if event.get("state") == "success":
+        MsgBar.info(
+            tr("{workflow} finished", workflow=workflow),
+            success=True,
+            duration=0,
+        )
+        return
+    error = event.get("error") or {}
+    log_tail = error.get("details", "")
+    summary = error.get("summary", "")
+    if 0 < len(summary) <= MAX_BAR_SUMMARY_LENGTH:
+        bar_details = summary
+    elif summary or log_tail:
+        bar_details = tr("See the log for details.")
+    else:
+        bar_details = ""
+    MsgBar.warning(
+        tr("{workflow} failed", workflow=workflow), details=bar_details, duration=0
+    )
+    if log_tail:
+        LOGGER.warning(log_tail)
+
+
+def _workflow_name(dag_id: str) -> str:
+    names = {
+        constants.DAG_ID_CALCULATE_RASTERS_FOR_PRODUCTION_AREA: tr(
+            "Reference DEM workflow"
+        ),
+        constants.DAG_ID_DISSOLVE_UPDATE_AREAS: tr("Dissolve update areas workflow"),
+        constants.DAG_ID_REGISTER_UPDATE_AREAS: tr("Register update areas workflow"),
+    }
+    return names.get(dag_id, tr("Workflow {dag_id}", dag_id=dag_id))

@@ -136,3 +136,77 @@ def test_ask_confirmation_returns_users_answer(
     mock_box.setWindowTitle.assert_called_once_with("the title")
     mock_box.setText.assert_called_once_with("the body")
     mock_box.setDefaultButton.assert_called_once_with(QMessageBox.StandardButton.No)
+
+
+def test_show_workflow_result_shows_sticky_success_message(
+    mocker: MockerFixture,
+) -> None:
+    msg_bar = mocker.patch.object(messages, "MsgBar")
+
+    messages.show_workflow_result(
+        {"dag_id": "dissolve_update_areas", "state": "success", "error": None}
+    )
+
+    msg_bar.info.assert_called_once_with(
+        "Dissolve update areas workflow finished", success=True, duration=0
+    )
+
+
+def test_show_workflow_result_shows_sticky_failure_with_error_details(
+    mocker: MockerFixture,
+) -> None:
+    msg_bar = mocker.patch.object(messages, "MsgBar")
+
+    messages.show_workflow_result(
+        {
+            "dag_id": "unknown_dag",
+            "state": "failed",
+            "error": {"summary": "ValueError: boom", "details": "log tail"},
+        }
+    )
+
+    msg_bar.warning.assert_called_once_with(
+        "Workflow unknown_dag failed", details="ValueError: boom", duration=0
+    )
+
+
+def test_show_workflow_result_points_to_log_when_summary_is_too_long(
+    mocker: MockerFixture,
+) -> None:
+    msg_bar = mocker.patch.object(messages, "MsgBar")
+    logger = mocker.patch.object(messages, "LOGGER")
+
+    messages.show_workflow_result(
+        {
+            "dag_id": "unknown_dag",
+            "state": "failed",
+            "error": {"summary": "x" * 200, "details": "log tail"},
+        }
+    )
+
+    msg_bar.warning.assert_called_once_with(
+        "Workflow unknown_dag failed",
+        details="See the log for details.",
+        duration=0,
+    )
+    logger.warning.assert_called_once_with("log tail")
+
+
+def test_show_workflow_result_points_to_log_when_only_details_exist(
+    mocker: MockerFixture,
+) -> None:
+    msg_bar = mocker.patch.object(messages, "MsgBar")
+
+    messages.show_workflow_result(
+        {
+            "dag_id": "unknown_dag",
+            "state": "failed",
+            "error": {"summary": "", "details": "log tail"},
+        }
+    )
+
+    msg_bar.warning.assert_called_once_with(
+        "Workflow unknown_dag failed",
+        details="See the log for details.",
+        duration=0,
+    )
