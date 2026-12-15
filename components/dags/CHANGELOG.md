@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.2.1 (2026-12-15)
+
+### Build System
+
+- **deps**: Require db >=0.3.1 in dependents
+  ([`262f138`](https://github.com/nlsfi/pinta/commit/262f13880caa452edeb1ac355f5376cf4e25b6d4))
+
+- **deps**: Require lib >=0.3.0 in dependents
+  ([`577e407`](https://github.com/nlsfi/pinta/commit/577e407a503355a1f3186eea0184dc4015055a4a))
+
+- **deps**: Require processing >=0.1.2 in dependents
+  ([`17d0378`](https://github.com/nlsfi/pinta/commit/17d0378791b1159dc8f4c2c7bc03b0fd1cde76e1))
+
+
 ## v0.2.0 (2026-12-07)
 
 ### Build System
