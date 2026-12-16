@@ -38,7 +38,14 @@ def _components() -> dict[str, tuple[str, str]]:
             tr("Processing"),
             tr("Point cloud and raster processing"),
         ),
-        "db_version": (tr("Database"), tr("Database models and migrations")),
+        "db_component_version": (
+            tr("Database"),
+            tr("Database models and migrations"),
+        ),
+        "db_version": (
+            tr("Database schema"),
+            tr("Applied migration revision of the database"),
+        ),
     }
 
 
