@@ -16,13 +16,26 @@
 # You should have received a copy of the GNU General Public License
 # along with Pinta QGIS Plugin.  If not, see <https://www.gnu.org/licenses/>.
 
+from qgis_plugin_tools.tools.i18n import tr
+from qgis_plugin_tools.tools.messages import MsgBar
+
 from pinta_qgis_plugin.api import api_client
+from pinta_qgis_plugin.project.groups.job_layer_collection import JobLayerCollection
 from pinta_qgis_plugin.utils import messages
 
 
 @messages.popup_if_fails
 def start_dissolve_update_areas_workflow(production_area_id: str) -> None:
     """Starts a dissolve update areas workflow for the given production area."""
+    if JobLayerCollection.any_layer_in_edit_mode():
+        MsgBar.warning(
+            tr("Updating the DEM preview is not possible"),
+            tr(
+                "The workflow cannot be started while layers are in edit mode. "
+                "Save changes and exit edit mode."
+            ),
+        )
+        return
     api_client.get_api_client().start_dissolve_update_areas_workflow(production_area_id)
 
 
