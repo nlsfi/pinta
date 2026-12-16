@@ -103,6 +103,7 @@ def test_health_returns_versions_unchanged_when_file_changes(
         "backend_image_tag": "latest",
         "qgis_plugin_version": "latest",
         "dags_version": "0.0.0",
+        "db_component_version": "0.0.0",
         "db_version": "head",
     }
     version_file.write_text(json.dumps(versions), encoding="utf-8")

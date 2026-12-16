@@ -31,8 +31,8 @@ generate a root-level `version.json` from component `pyproject.toml` versions.
 Compose mounts it at `/opt/pinta/version.json`; the host-run backend reads it
 from the repository root. Before using `docker compose up` directly, run
 `make generate-versions`. Local `processing_image_tag` and `backend_image_tag`
-are package versions, not Docker image tags; `db_version` is the package
-version, not an Alembic revision. The backend returns all file values as-is.
+are package versions, not Docker image tags; `db_component_version` is the `components/db` package
+version, `db_version` is the Alembic revision. The backend returns all file values as-is.
 
 or play with the API manually with [requests.http](requests.http) file.
 
