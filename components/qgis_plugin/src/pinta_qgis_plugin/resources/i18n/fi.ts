@@ -139,6 +139,16 @@
         <translation>Hallitsematon virhe tapahtui</translation>
     </message>
     <message>
+        <location filename="../../workflows/update_area.py" line="31"/>
+        <source>Updating the DEM preview is not possible</source>
+        <translation>Tuloskorkeusmallin päivittäminen ei ole mahdollista</translation>
+    </message>
+    <message>
+        <location filename="../../workflows/update_area.py" line="31"/>
+        <source>The workflow cannot be started while layers are in edit mode. Save changes and exit edit mode.</source>
+        <translation>Laskentaa ei voi käynnistää, kun tasoja on muokkaustilassa. Tallenna muutokset ja poistu muokkaustilasta.</translation>
+    </message>
+    <message>
         <location filename="../../api/api_client.py" line="199"/>
         <source>Could not start workflow</source>
         <translation>Laskennan käynnistäminen epäonnistui</translation>
@@ -344,12 +354,12 @@
         <translation>Pistepilvien ja rasterien prosessointi</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="42"/>
+        <location filename="../../utils/versions.py" line="41"/>
         <source>Database</source>
         <translation>Tietokanta</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="42"/>
+        <location filename="../../utils/versions.py" line="41"/>
         <source>Database models and migrations</source>
         <translation>Tietokantamallit ja -migraatiot</translation>
     </message>
@@ -399,12 +409,12 @@
         <translation>Ominaisuusvivut</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="41"/>
+        <location filename="../../utils/versions.py" line="45"/>
         <source>Database schema</source>
         <translation>Tietokannan skeema</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="41"/>
+        <location filename="../../utils/versions.py" line="45"/>
         <source>Applied migration revision of the database</source>
         <translation>Tietokantamigraation versio</translation>
     </message>

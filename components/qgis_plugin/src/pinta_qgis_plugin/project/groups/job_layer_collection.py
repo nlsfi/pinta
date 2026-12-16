@@ -65,6 +65,17 @@ class JobLayerCollection(BaseLayerCollection):
         self.group_name = group_name
 
     @classmethod
+    def any_layer_in_edit_mode(cls) -> bool:
+        """Check whether any job layer in the project is in edit mode."""
+        return any(
+            str(layer.customProperty(cls.COLLECTION_ID_KEY, "")).startswith(
+                JOB_COLLECTION_ID_PREFIX
+            )
+            and layer.isEditable()
+            for layer in QgsProject.instance().mapLayers().values()
+        )
+
+    @classmethod
     def remove_all_from_project(cls) -> None:
         """Remove all job layer collections from the project."""
         project = QgsProject.instance()
