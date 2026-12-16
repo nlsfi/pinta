@@ -17,6 +17,7 @@ VERSION_SOURCES = {
     "backend_image_tag": "backend",
     "qgis_plugin_version": "qgis_plugin",
     "dags_version": "dags",
+    "db_component_version": "db",
     "db_version": "db",
 }
 
