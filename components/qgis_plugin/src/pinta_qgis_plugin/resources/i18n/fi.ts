@@ -4,7 +4,7 @@
 <context>
     <name>@default</name>
     <message>
-        <location filename="../../plugin.py" line="53"/>
+        <location filename="../../plugin.py" line="55"/>
         <source>Pinta plugin</source>
         <translation>Pinta lisäosa</translation>
     </message>
@@ -279,7 +279,7 @@
         <translation>Tietoja Pintasta</translation>
     </message>
     <message>
-        <location filename="../../plugin.py" line="74"/>
+        <location filename="../../plugin.py" line="85"/>
         <source>Pinta</source>
         <translation>Pinta</translation>
     </message>
@@ -344,12 +344,12 @@
         <translation>Pistepilvien ja rasterien prosessointi</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="41"/>
+        <location filename="../../utils/versions.py" line="42"/>
         <source>Database</source>
         <translation>Tietokanta</translation>
     </message>
     <message>
-        <location filename="../../utils/versions.py" line="41"/>
+        <location filename="../../utils/versions.py" line="42"/>
         <source>Database models and migrations</source>
         <translation>Tietokantamallit ja -migraatiot</translation>
     </message>
@@ -397,6 +397,16 @@
         <location filename="../../ui/about_dialog.py" line="133"/>
         <source>Feature flags</source>
         <translation>Ominaisuusvivut</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="41"/>
+        <source>Database schema</source>
+        <translation>Tietokannan skeema</translation>
+    </message>
+    <message>
+        <location filename="../../utils/versions.py" line="41"/>
+        <source>Applied migration revision of the database</source>
+        <translation>Tietokantamigraation versio</translation>
     </message>
 </context>
 </TS>
