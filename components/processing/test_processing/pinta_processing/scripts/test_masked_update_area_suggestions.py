@@ -120,11 +120,14 @@ def test_lake_polygon_without_a_water_level_is_skipped(mocker: MockerFixture):
     assert masked_update_area_suggestions.find_mask_polygons([]) == []
 
 
-def test_polygon_of_an_unknown_layer_is_skipped(mocker: MockerFixture):
+def test_polygon_of_an_unknown_layer_is_skipped_with_a_warning(
+    mocker: MockerFixture, caplog: pytest.LogCaptureFixture
+):
     # Only lakes and the sea have an elevation rule.
     _mock_sources(mocker, _source_frame([_LAKE], ["quarry"], elevation=[10.0]))
 
     assert masked_update_area_suggestions.find_mask_polygons([]) == []
+    assert "quarry" in caplog.text
 
 
 def test_non_polygon_geometry_is_skipped(mocker: MockerFixture):

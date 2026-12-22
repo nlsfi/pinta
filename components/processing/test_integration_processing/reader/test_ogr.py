@@ -103,8 +103,10 @@ def test_reads_the_geopackage_configured_in_the_environment(
 
     sources = ogr.OgrReader.sources_from_environment()
 
-    assert sources == [ogr.OgrSource(data_source=str(path), layer=None)]
-    assert len(ogr.read_ogr_geodataframe(sources)) == EXPECTED_ROWS
+    assert sources == [ogr.OgrSource(data_source=str(path), name="POLYGONS")]
+    result = ogr.read_ogr_geodataframe(sources)
+    assert len(result) == EXPECTED_ROWS
+    assert set(result[ogr.SOURCE_LAYER_NAME_COLUMN]) == {"POLYGONS"}
 
 
 def test_reads_the_layer_configured_in_the_environment(
@@ -119,7 +121,9 @@ def test_reads_the_layer_configured_in_the_environment(
 
     sources = ogr.OgrReader.sources_from_environment()
 
-    assert sources == [ogr.OgrSource(data_source=str(path), layer=LAYER)]
+    assert sources == [
+        ogr.OgrSource(data_source=str(path), layer=LAYER, name="POLYGONS")
+    ]
     assert len(ogr.read_ogr_geodataframe(sources)) == EXPECTED_ROWS
 
 

@@ -42,7 +42,9 @@ def find_mask_polygons(
     the project CRS. Polygons outside `area_of_interest` (when given) and polygons
     whose elevation cannot be resolved are dropped.
     """
-    frame = _filter_to_polygons_only(reader.read_ogr_geodataframe(sources))
+    frame = reader.read_ogr_geodataframe(sources)
+    _warn_about_unknown_source_layers(frame)
+    frame = _filter_to_polygons_only(frame)
     if area_of_interest is not None:
         frame = frame[frame.intersects(shapely_wkt.loads(area_of_interest))]
 
@@ -52,6 +54,23 @@ def find_mask_polygons(
             polygons.append(polygon)
 
     return polygons
+
+
+def _warn_about_unknown_source_layers(frame: geopandas.GeoDataFrame) -> None:
+    """Warn about sources whose label is not a mask layer with a known elevation.
+
+    A single-layer source is labelled with its configuration key, so a
+    misnamed key silently drops its masks.
+    """
+    known = {LAKE_PART_LAYER, SEA_PART_LAYER}
+    unknown = sorted(set(frame[ogr.SOURCE_LAYER_NAME_COLUMN]) - known)
+    if unknown:
+        LOGGER.warning(
+            "Mask sources %s are not named %s, so their masks get no elevation "
+            "and are dropped",
+            unknown,
+            sorted(known),
+        )
 
 
 def _filter_to_polygons_only(

@@ -215,3 +215,5 @@ keepalive
 nowait
 preload
 xcom
+qs
+isdecimal
