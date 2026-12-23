@@ -6,6 +6,7 @@
 import dataclasses
 import logging
 import os
+import urllib.parse
 from collections.abc import Sequence
 
 import geopandas
@@ -37,6 +38,9 @@ class OgrSource:
 
     data_source: str
     layer: str | None = None  # None reads every spatial layer of the source
+    # Labels the rows of a source that yields a single layer and has no explicit
+    # `layer`, e.g. a web service whose layer name is generic.
+    name: str | None = None
 
 
 class OgrReader(core.Stage):
@@ -51,7 +55,9 @@ class OgrReader(core.Stage):
     def sources_from_environment() -> list[OgrSource]:
         """Return the vector sources configured in environment variables."""
         return [
-            parse_ogr_source(value)
+            dataclasses.replace(
+                parse_ogr_source(value), name=variable.removeprefix(MASK_OGR_ENV_PREFIX)
+            )
             for variable, value in sorted(os.environ.items())
             if variable.startswith(MASK_OGR_ENV_PREFIX) and value.strip()
         ]
@@ -88,15 +94,18 @@ def read_ogr_geodataframe(
     Each source is reprojected into the project CRS (unless
     `crs` argument overrides it) and the sources are stacked into
     one frame holding the union of all their attributes. Every row records the
-    layer it came from.
+    layer it came from; a source with a `name` and a single layer is labelled
+    with that name instead of the layer's own name.
     """
     target_crs = crs if crs is not None else f"EPSG:{Settings.DB_SRID}"
 
-    frames = [
-        _read_layer(source, layer, target_crs)
-        for source in sources
-        for layer in _find_layers(source)
-    ]
+    frames = []
+    for source in sources:
+        layers = _find_layers(source)
+        for layer in layers:
+            use_name = source.name and source.layer is None and len(layers) == 1
+            label = source.name if use_name and source.name else layer
+            frames.append(_read_layer(source, layer, label, target_crs))
     if not frames:
         LOGGER.warning("No vector data sources given, returning an empty frame")
         return _empty_geodataframe(target_crs)
@@ -133,21 +142,27 @@ def _find_layers(source: OgrSource) -> list[str]:
 
 
 def _read_layer(
-    source: OgrSource, layer: str, target_crs: str
+    source: OgrSource, layer: str, label: str, target_crs: str
 ) -> geopandas.GeoDataFrame:
     """Read one layer through GDAL and normalize it into the target CRS."""
-    label = f"{source.data_source} (layer {layer!r})"
+    description = f"{source.data_source} (layer {layer!r})"
     try:
         frame = geopandas.read_file(source.data_source, layer=layer)
     except Exception as error:
-        raise exceptions.OgrSourceError(source=label, reason=str(error)) from error
+        raise exceptions.OgrSourceError(
+            source=description, reason=str(error)
+        ) from error
 
     if not isinstance(frame, geopandas.GeoDataFrame):
-        raise exceptions.OgrSourceError(source=label, reason="layer has no geometry")
+        raise exceptions.OgrSourceError(
+            source=description, reason="layer has no geometry"
+        )
+
+    _check_not_truncated(source.data_source, frame, description)
 
     if frame.crs is None:
         raise exceptions.OgrSourceError(
-            source=label,
+            source=description,
             reason=f"source has no CRS, it cannot be reprojected into {target_crs}",
         )
     if frame.crs != target_crs:
@@ -155,7 +170,7 @@ def _read_layer(
 
     if frame.geometry.name != GEOMETRY_COLUMN and GEOMETRY_COLUMN in frame.columns:
         raise exceptions.OgrSourceError(
-            source=label,
+            source=description,
             reason=(
                 f"source has an attribute named {GEOMETRY_COLUMN!r}, which "
                 "collides with the geometry column of the combined frame"
@@ -163,7 +178,7 @@ def _read_layer(
         )
     if SOURCE_LAYER_NAME_COLUMN in frame.columns:
         raise exceptions.OgrSourceError(
-            source=label,
+            source=description,
             reason=(
                 f"source has an attribute named {SOURCE_LAYER_NAME_COLUMN!r}, which "
                 "collides with the layer column of the combined frame"
@@ -171,8 +186,28 @@ def _read_layer(
         )
 
     frame = frame.rename_geometry(GEOMETRY_COLUMN)
-    frame[SOURCE_LAYER_NAME_COLUMN] = layer
+    frame[SOURCE_LAYER_NAME_COLUMN] = label
     return frame
+
+
+def _check_not_truncated(
+    data_source: str, frame: geopandas.GeoDataFrame, description: str
+) -> None:
+    """Fail when a web service result reached the `limit` query parameter.
+
+    Plain GeoJSON reads do not page, so such a result may be incomplete.
+    """
+    if not data_source.startswith(("http://", "https://")):
+        return
+    values = urllib.parse.parse_qs(urllib.parse.urlparse(data_source).query).get(
+        "limit", []
+    )
+    if values and values[-1].isdecimal() and len(frame) >= int(values[-1]):
+        raise exceptions.OgrSourceError(
+            source=description,
+            reason=f"result has {len(frame)} features, reaching the limit "
+            f"{values[-1]}, so it may be truncated",
+        )
 
 
 def _empty_geodataframe(crs: str) -> geopandas.GeoDataFrame:

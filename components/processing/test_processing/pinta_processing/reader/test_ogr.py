@@ -3,6 +3,7 @@
 # This file is part of the Pinta.
 # Licensed under the MIT License; see the repository LICENSE file.
 
+import dataclasses
 import os
 import pathlib
 import typing
@@ -170,6 +171,35 @@ def test_layer_column_distinguishes_rows_of_different_sources(tmp_path: pathlib.
     result = ogr.read_ogr_geodataframe([quarries, lakes])
 
     assert result[ogr.SOURCE_LAYER_NAME_COLUMN].tolist() == ["quarries", "lakes"]
+
+
+def test_single_layer_source_is_labelled_with_its_name(tmp_path: pathlib.Path):
+    source = _write(tmp_path / "x.gpkg", _frame([_SQUARE]), layer="generic")
+
+    result = ogr.read_ogr_geodataframe([dataclasses.replace(source, name="lake_part")])
+
+    assert result[ogr.SOURCE_LAYER_NAME_COLUMN].tolist() == ["lake_part"]
+
+
+def test_explicit_layer_takes_precedence_over_the_name(tmp_path: pathlib.Path):
+    source = _write(tmp_path / "x.gpkg", _frame([_SQUARE]), layer="lakes")
+
+    result = ogr.read_ogr_geodataframe(
+        [dataclasses.replace(source, layer="lakes", name="other")]
+    )
+
+    assert result[ogr.SOURCE_LAYER_NAME_COLUMN].tolist() == ["lakes"]
+
+
+def test_rejects_a_web_result_reaching_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    frame = _frame([_SQUARE, _OTHER_SQUARE])
+    monkeypatch.setattr(geopandas, "read_file", lambda *_a, **_k: frame)
+    source = ogr.OgrSource("http://geoapi/items?limit=2", layer="x")
+
+    with pytest.raises(exceptions.OgrSourceError, match="truncated"):
+        ogr.read_ogr_geodataframe([source])
 
 
 def test_rejects_a_source_with_a_colliding_source_layer_attribute(
@@ -343,8 +373,8 @@ def test_sources_from_environment_collects_prefixed_variables(
     _set_mask_source(monkeypatch, "WATER", "/input/finland.gpkg|layername=water")
 
     assert ogr.OgrReader.sources_from_environment() == [
-        ogr.OgrSource(data_source="/input/quarries.gpkg", layer=None),
-        ogr.OgrSource(data_source="/input/finland.gpkg", layer="water"),
+        ogr.OgrSource(data_source="/input/quarries.gpkg", name="QUARRIES"),
+        ogr.OgrSource(data_source="/input/finland.gpkg", layer="water", name="WATER"),
     ]
 
 
@@ -375,7 +405,7 @@ def test_sources_from_environment_skips_empty_values(
     _set_mask_source(monkeypatch, "WATER", "   ")
 
     assert ogr.OgrReader.sources_from_environment() == [
-        ogr.OgrSource(data_source="/input/quarries.gpkg", layer=None)
+        ogr.OgrSource(data_source="/input/quarries.gpkg", name="QUARRIES")
     ]
 
 
@@ -386,5 +416,5 @@ def test_sources_from_environment_ignores_other_prefixes(
     monkeypatch.setenv("PINTA_PROCESSING_CLIP_OGR_AREAS", "/input/clip.gpkg")
 
     assert ogr.OgrReader.sources_from_environment() == [
-        ogr.OgrSource(data_source="/input/quarries.gpkg", layer=None)
+        ogr.OgrSource(data_source="/input/quarries.gpkg", name="QUARRIES")
     ]

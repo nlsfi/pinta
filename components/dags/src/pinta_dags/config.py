@@ -104,6 +104,8 @@ PINTA_CONTAINER_TASK_ARGS: dict[str, Any] = {
         "pinta_docker_socket_url", "unix:///var/run/docker.sock"
     ),
     "network_mode": Variable.get("pinta_container_network_mode", None),
+    # 0 means no CPU share is requested, for hosts without the cpu cgroup controller
+    "cpus": float(Variable.get("pinta_container_cpus", 1.0)),
     "environment": {
         "TASK_LOG_LEVEL": "{{ var.value.pinta_processing_task_log_level }}",
         "DB_SRID": "{{ var.value.pinta_db_srid }}",
