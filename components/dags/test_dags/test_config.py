@@ -46,6 +46,24 @@ def test_feature_flag_config_is_mounted_to_container_tasks(
     assert mounts["/feature_flags.json"]["ReadOnly"] is True
 
 
+def test_container_cpus_defaults_to_one(
+    monkeypatch: pytest.MonkeyPatch, reload_config: None
+) -> None:
+    monkeypatch.delenv("AIRFLOW_VAR_PINTA_CONTAINER_CPUS", raising=False)
+    importlib.reload(config)
+
+    assert config.PINTA_CONTAINER_TASK_ARGS["cpus"] == 1.0
+
+
+def test_container_cpus_follows_variable(
+    monkeypatch: pytest.MonkeyPatch, reload_config: None
+) -> None:
+    monkeypatch.setenv("AIRFLOW_VAR_PINTA_CONTAINER_CPUS", "0")
+    importlib.reload(config)
+
+    assert config.PINTA_CONTAINER_TASK_ARGS["cpus"] == 0.0
+
+
 def test_feature_flag_config_is_absent_without_variable(
     monkeypatch: pytest.MonkeyPatch, reload_config: None
 ) -> None:
