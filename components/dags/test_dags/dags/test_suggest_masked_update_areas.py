@@ -16,6 +16,9 @@ from pinta_dags.dags import suggest_masked_update_areas
 
 _MASK_SOURCES_VARIABLE = "AIRFLOW_VAR_PINTA_PROCESSING_MASK_OGR_SOURCES"
 
+_HTTP_USERNAME_VARIABLE = "AIRFLOW_VAR_PINTA_PROCESSING_MASK_HTTP_USERNAME"
+_HTTP_PASSWORD_VARIABLE = "AIRFLOW_VAR_PINTA_PROCESSING_MASK_HTTP_PASSWORD"
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -47,6 +50,8 @@ def mock_airflow_settings(monkeypatch: "pytest.MonkeyPatch") -> None:
 def _clear_mask_sources(monkeypatch: "pytest.MonkeyPatch") -> None:
     """Keep mask sources from the developer's environment out of the tests."""
     monkeypatch.delenv(_MASK_SOURCES_VARIABLE, raising=False)
+    monkeypatch.delenv(_HTTP_USERNAME_VARIABLE, raising=False)
+    monkeypatch.delenv(_HTTP_PASSWORD_VARIABLE, raising=False)
 
 
 def test_all_tasks() -> None:
@@ -128,6 +133,39 @@ def test_mask_sources_do_not_leak_into_the_shared_task_args(
         f"{MASK_OGR_ENV_PREFIX}LAKE_PARTS"
         not in config.PINTA_CONTAINER_TASK_ARGS["environment"]
     )
+
+
+def test_task_container_has_no_gdal_http_auth_by_default() -> None:
+    environment = suggest_masked_update_areas._mask_container_task_args()["environment"]
+
+    assert not [v for v in environment if v.startswith("GDAL_HTTP_")]
+
+
+def test_task_container_gets_templated_gdal_http_auth(
+    monkeypatch: "pytest.MonkeyPatch",
+) -> None:
+    from pinta_dags import config
+
+    monkeypatch.setenv(_HTTP_USERNAME_VARIABLE, "svc")
+    monkeypatch.setenv(_HTTP_PASSWORD_VARIABLE, "secret-value")
+
+    environment = suggest_masked_update_areas._mask_container_task_args()["environment"]
+
+    assert environment["GDAL_HTTP_AUTH"] == "BASIC"
+    assert environment["GDAL_HTTP_USERPWD"] == (
+        "{{ var.value.pinta_processing_mask_http_username }}:"
+        "{{ var.value.pinta_processing_mask_http_password }}"
+    )
+    assert "GDAL_HTTP_AUTH" not in config.PINTA_CONTAINER_TASK_ARGS["environment"]
+
+
+def test_gdal_http_auth_requires_a_password(
+    monkeypatch: "pytest.MonkeyPatch",
+) -> None:
+    monkeypatch.setenv(_HTTP_USERNAME_VARIABLE, "svc")
+
+    with pytest.raises(ValueError, match="must be set when"):
+        suggest_masked_update_areas._mask_container_task_args()
 
 
 def test_insert_update_area_suggestions_calls_the_script(
