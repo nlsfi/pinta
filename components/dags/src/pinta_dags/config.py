@@ -54,6 +54,11 @@ class AirflowVariable(enum.StrEnum):
     # source, e.g. {"lake_parts": "/input/finland.gpkg|layername=lake_part"}.
     MASK_OGR_SOURCES = "pinta_processing_mask_ogr_sources"
 
+    # Optional HTTP Basic credentials GDAL uses when reading web mask sources.
+    # The sources themselves must never hold credentials.
+    MASK_HTTP_USERNAME = "pinta_processing_mask_http_username"
+    MASK_HTTP_PASSWORD = "pinta_processing_mask_http_password"  # noqa: S105
+
 
 # How often a triggered child DAG is polled for completion.
 TRIGGER_POKE_INTERVAL_SECONDS = 5

@@ -17,6 +17,28 @@ from pinta_dags.tasks import (
 )
 
 
+def _mask_http_auth_environment() -> dict[str, str]:
+    """GDAL HTTP Basic auth environment for web mask sources, if configured.
+
+    The credentials are templated so the password is read at run time and
+    masked in the UI.
+    """
+    username_var = AirflowVariable.MASK_HTTP_USERNAME
+    password_var = AirflowVariable.MASK_HTTP_PASSWORD
+    if not Variable.get(username_var, None):
+        return {}
+    if not Variable.get(password_var, None):
+        msg = f"{password_var} must be set when {username_var} is set"
+        raise ValueError(msg)
+
+    return {
+        "GDAL_HTTP_AUTH": "BASIC",
+        "GDAL_HTTP_USERPWD": (
+            f"{{{{ var.value.{username_var} }}}}:{{{{ var.value.{password_var} }}}}"
+        ),
+    }
+
+
 def _mask_container_task_args() -> dict[str, Any]:
     """Container task args carrying the configured mask sources into the task.
 
@@ -34,6 +56,7 @@ def _mask_container_task_args() -> dict[str, Any]:
         **config.PINTA_CONTAINER_TASK_ARGS,
         "environment": {
             **config.PINTA_CONTAINER_TASK_ARGS["environment"],
+            **_mask_http_auth_environment(),
             **{
                 f"{MASK_OGR_ENV_PREFIX}{name}": str(data_source)
                 for name, data_source in sorted(sources.items())
