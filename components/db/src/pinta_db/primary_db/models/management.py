@@ -13,8 +13,8 @@ from typing import Any
 
 from geoalchemy2 import Geometry
 from pinta_common import Settings
-from sqlalchemy import Column
-from sqlalchemy.dialects.postgresql import ENUM
+from sqlalchemy import BigInteger, Column
+from sqlalchemy.dialects.postgresql import ARRAY, ENUM
 from sqlmodel import Field, Relationship
 
 from pinta_db import utils
@@ -51,6 +51,9 @@ class ProductionArea(BasePrimaryDb, ManagementBase, table=True):  # type: ignore
         ),
     )
     processing_status_last_updated: datetime.datetime | None = Field(default=None)
+    related_external_ids: list[int] | None = Field(
+        default=None, sa_column=Column(ARRAY(BigInteger), nullable=True)
+    )
     geom: Any = Field(
         sa_column=Column(Geometry(MULTIPOLYGON, srid=Settings.DB_SRID, nullable=False))
     )

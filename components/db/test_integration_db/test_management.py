@@ -44,6 +44,36 @@ def test_production_area_model(db: sqlmodel.Session, point_cloud_file: Path):
     assert production_area.tiles == [point_cloud_tile]
 
 
+def test_production_area_related_external_ids(db: sqlmodel.Session):
+    production_area = ProductionArea(
+        name="area 1",
+        geom="MultiPolygon(((0 0, 10 0, 10 10, 0 10, 0 0)))",
+    )
+    db.add(production_area)
+    db.commit()
+    assert production_area.related_external_ids is None
+
+    production_area.related_external_ids = [1, 2**40]
+    db.commit()
+    db.refresh(production_area)
+    assert production_area.related_external_ids == [1, 2**40]
+
+    production_area.related_external_ids = [2**40]
+    db.commit()
+    db.refresh(production_area)
+    assert production_area.related_external_ids == [2**40]
+
+    production_area.related_external_ids = []
+    db.commit()
+    db.refresh(production_area)
+    assert production_area.related_external_ids == []
+
+    production_area.related_external_ids = None
+    db.commit()
+    db.refresh(production_area)
+    assert production_area.related_external_ids is None
+
+
 def test_processing_status_last_updated_trigger(db: sqlmodel.Session):
     production_area = ProductionArea(
         name="area 1",
