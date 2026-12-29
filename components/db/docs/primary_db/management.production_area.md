@@ -10,6 +10,7 @@
 | database_name | varchar |  | true |  |  |  |
 | processing_status | processing_status | 'not_started'::processing_status | false |  |  |  |
 | processing_status_last_updated | timestamp without time zone |  | true |  |  |  |
+| related_external_ids | bigint[] |  | true |  |  |  |
 
 ## Constraints
 
@@ -44,6 +45,7 @@ erDiagram
   varchar database_name
   processing_status processing_status
   timestamp_without_time_zone processing_status_last_updated
+  bigint__ related_external_ids
 }
 "management.point_cloud_tile" {
   uuid id

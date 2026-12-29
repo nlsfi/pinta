@@ -18,6 +18,7 @@ flowchart LR
         qgis_editor(["qgis_editor"])
         qgis_viewer(["qgis_viewer"])
     end
+    admin --> pinta_backend
     admin --> pinta_owner
     backend_user --> pinta_backend
     pinta_owner --> pinta_backend

@@ -4,7 +4,7 @@
 
 | Name | Columns | Comment | Type |
 | ---- | ------- | ------- | ---- |
-| [management.production_area](management.production_area.md) | 6 |  | BASE TABLE |
+| [management.production_area](management.production_area.md) | 7 |  | BASE TABLE |
 | [management.point_cloud_tile](management.point_cloud_tile.md) | 4 |  | BASE TABLE |
 | [dem.dem](dem.dem.md) | 2 |  | BASE TABLE |
 | [dem.o_2_dem](dem.o_2_dem.md) | 2 |  | BASE TABLE |
@@ -37,6 +37,7 @@ erDiagram
   varchar database_name
   processing_status processing_status
   timestamp_without_time_zone processing_status_last_updated
+  bigint__ related_external_ids
 }
 "management.point_cloud_tile" {
   uuid id
