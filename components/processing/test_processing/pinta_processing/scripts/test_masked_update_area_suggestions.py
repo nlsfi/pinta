@@ -366,3 +366,21 @@ def test_nothing_is_inserted_when_a_mask_cannot_be_checked(mocker: MockerFixture
     # The first mask was uneven, but rest of batch is committed.
     job_session.add_all.assert_called_once()
     assert _LAKE.wkt in job_session.add_all.mock_calls[0][1][0][0].geom
+
+
+@pytest.mark.parametrize(
+    ("related_external_ids", "expected"),
+    [(None, {}), ([], {}), ([1, 22], {"work_ids": "1,22"})],
+)
+def test_related_external_ids_are_sent_as_work_ids(
+    mocker: MockerFixture,
+    related_external_ids: list[int] | None,
+    expected: dict[str, str],
+):
+    read = _mock_sources(mocker, _source_frame([_LAKE], ["sea_part"]))
+
+    masked_update_area_suggestions.find_mask_polygons(
+        [], related_external_ids=related_external_ids
+    )
+
+    read.assert_called_once_with([], query_parameters=expected)
