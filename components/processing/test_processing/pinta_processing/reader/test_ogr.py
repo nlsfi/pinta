@@ -418,3 +418,42 @@ def test_sources_from_environment_ignores_other_prefixes(
     assert ogr.OgrReader.sources_from_environment() == [
         ogr.OgrSource(data_source="/input/quarries.gpkg", name="QUARRIES")
     ]
+
+
+@pytest.mark.parametrize(
+    ("data_source", "expected"),
+    [
+        (
+            "https://geoapi/items?f=json&limit=10",
+            "https://geoapi/items?f=json&limit=10&work_ids=1,2",
+        ),
+        ("https://geoapi/items", "https://geoapi/items?work_ids=1,2"),
+        (
+            "https://geoapi/items?work_ids=9&f=json",
+            "https://geoapi/items?f=json&work_ids=1,2",
+        ),
+        ("/data/masks.gpkg", "/data/masks.gpkg"),
+        ("OAPIF:https://geoapi/items", "OAPIF:https://geoapi/items"),
+    ],
+)
+def test_adds_query_parameters_to_web_sources_only(data_source: str, expected: str):
+    assert ogr.add_query_parameters(data_source, {"work_ids": "1,2"}) == expected
+
+
+def test_reads_web_sources_with_the_query_parameters(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    read_urls = []
+
+    def fake_read_file(url: str, **_kwargs: typing.Any) -> geopandas.GeoDataFrame:
+        read_urls.append(url)
+        return _frame([_SQUARE])
+
+    monkeypatch.setattr(geopandas, "read_file", fake_read_file)
+
+    ogr.read_ogr_geodataframe(
+        [ogr.OgrSource("http://geoapi/items?f=json", layer="x")],
+        query_parameters={"work_ids": "1,2"},
+    )
+
+    assert read_urls == ["http://geoapi/items?f=json&work_ids=1,2"]

@@ -31,18 +31,26 @@ POLYGON_GEOMETRY_TYPES = ("Polygon", "MultiPolygon")
 
 RASTER_FLAT_ELEVATION_TOLERANCE = 0.0
 
+WORK_IDS_QUERY_PARAMETER = "work_ids"
+
 
 def find_mask_polygons(
     sources: Sequence[reader.OgrSource],
     area_of_interest: str | None = None,
+    related_external_ids: Sequence[int] | None = None,
 ) -> list[dict[str, Any]]:
     """Read the given mask sources into polygons with a resolved elevation.
 
     Only (multi)polygons are kept, and they come out as single 2D polygons in
     the project CRS. Polygons outside `area_of_interest` (when given) and polygons
     whose elevation cannot be resolved are dropped.
+
+    A non-empty `related_external_ids` limits web sources to those with
+    the `work_ids` query parameter.
     """
-    frame = reader.read_ogr_geodataframe(sources)
+    frame = reader.read_ogr_geodataframe(
+        sources, query_parameters=_related_external_ids_parameters(related_external_ids)
+    )
     _warn_about_unknown_source_layers(frame)
     frame = _filter_to_polygons_only(frame)
     if area_of_interest is not None:
@@ -54,6 +62,14 @@ def find_mask_polygons(
             polygons.append(polygon)
 
     return polygons
+
+
+def _related_external_ids_parameters(
+    related_external_ids: Sequence[int] | None,
+) -> dict[str, str]:
+    if not related_external_ids:
+        return {}
+    return {WORK_IDS_QUERY_PARAMETER: ",".join(map(str, related_external_ids))}
 
 
 def _warn_about_unknown_source_layers(frame: geopandas.GeoDataFrame) -> None:
@@ -106,6 +122,7 @@ def insert_update_area_suggestions_with_elevation(
     job_session: Session,
     sources: Sequence[reader.OgrSource],
     area_of_interest: str | None = None,
+    related_external_ids: Sequence[int] | None = None,
 ) -> list[reference.UpdateAreaSuggestion]:
     """Insert a suggestion for every mask the DEM does not model as flat.
 
@@ -116,7 +133,7 @@ def insert_update_area_suggestions_with_elevation(
     suggestions = []
     failures: list[str] = []
 
-    for polygon in find_mask_polygons(sources, area_of_interest):
+    for polygon in find_mask_polygons(sources, area_of_interest, related_external_ids):
         try:
             suggestion = build_update_area_suggestions(primary_session, **polygon)
         except ValueError as error:

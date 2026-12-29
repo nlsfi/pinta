@@ -7,7 +7,7 @@ import dataclasses
 import logging
 import os
 import urllib.parse
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import geopandas
 import pandas as pd
@@ -86,8 +86,33 @@ def parse_ogr_source(value: str) -> OgrSource:
     )
 
 
+def add_query_parameters(data_source: str, query_parameters: Mapping[str, str]) -> str:
+    """Set query string parameters on a web data source.
+
+    Existing parameters of the same name are replaced and the others are kept
+    as they are. Other kinds of data sources, such as files, are returned as is.
+    """
+    if not query_parameters or not data_source.startswith(("http://", "https://")):
+        return data_source
+
+    parts = urllib.parse.urlsplit(data_source)
+    pairs = [
+        pair
+        for pair in parts.query.split("&")
+        if pair
+        and urllib.parse.unquote_plus(pair.partition("=")[0]) not in query_parameters
+    ]
+    pairs.extend(
+        f"{urllib.parse.quote_plus(name)}={urllib.parse.quote_plus(value, safe=',')}"
+        for name, value in query_parameters.items()
+    )
+    return urllib.parse.urlunsplit(parts._replace(query="&".join(pairs)))
+
+
 def read_ogr_geodataframe(
-    sources: Sequence[OgrSource], crs: str | None = None
+    sources: Sequence[OgrSource],
+    crs: str | None = None,
+    query_parameters: Mapping[str, str] | None = None,
 ) -> geopandas.GeoDataFrame:
     """Read every given data source into a single GeoDataFrame.
 
@@ -96,11 +121,19 @@ def read_ogr_geodataframe(
     one frame holding the union of all their attributes. Every row records the
     layer it came from; a source with a `name` and a single layer is labelled
     with that name instead of the layer's own name.
+
+    `query_parameters` are added to the query string of web sources.
     """
     target_crs = crs if crs is not None else f"EPSG:{Settings.DB_SRID}"
 
     frames = []
-    for source in sources:
+    for configured_source in sources:
+        source = dataclasses.replace(
+            configured_source,
+            data_source=add_query_parameters(
+                configured_source.data_source, query_parameters or {}
+            ),
+        )
         layers = _find_layers(source)
         for layer in layers:
             use_name = source.name and source.layer is None and len(layers) == 1
