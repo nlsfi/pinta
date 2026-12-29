@@ -231,3 +231,29 @@ def test_build_job_connection_uri_task_replaces_database_name() -> None:
     )
 
     assert result == "postgresql://user:pass@host:1234/job_test"
+
+
+@pytest.mark.parametrize("ids", [None, [], [1, 2]])
+def test_find_production_area_related_external_ids_returns_ids(
+    mock_session: MagicMock, ids: list[int] | None
+) -> None:
+    mock_session.exec.return_value.first.return_value = MagicMock(
+        related_external_ids=ids
+    )
+
+    result = tasks.find_production_area_related_external_ids.function(
+        "postgres://mock/db", "prod-area-id"
+    )
+
+    assert result == ids
+
+
+def test_find_production_area_related_external_ids_raises_for_missing_area(
+    mock_session: MagicMock,
+) -> None:
+    mock_session.exec.return_value.first.return_value = None
+
+    with pytest.raises(ValueError, match="not found"):
+        tasks.find_production_area_related_external_ids.function(
+            "postgres://mock/db", "prod-area-id"
+        )

@@ -61,6 +61,7 @@ def test_all_tasks() -> None:
         "get_database_name",
         "build_job_connection_uri_task",
         "find_production_area_geometry",
+        "find_production_area_related_external_ids",
         "insert_update_area_suggestions",
     }
 
@@ -190,6 +191,7 @@ def test_insert_update_area_suggestions_calls_the_script(
         primary_connection_uri="postgres://primary",
         job_connection_uri="postgres://job",
         production_area_wkt="POLYGON ((0 0, 9 0, 9 9, 0 0))",
+        related_external_ids=[1, 2],
     )
 
     # The DEM is read from the primary database, the suggestions are written to
@@ -199,4 +201,5 @@ def test_insert_update_area_suggestions_calls_the_script(
         job_session,
         sources,
         area_of_interest="POLYGON ((0 0, 9 0, 9 9, 0 0))",
+        related_external_ids=[1, 2],
     )
