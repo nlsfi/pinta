@@ -103,6 +103,29 @@ def find_production_area_geometry(
 
 
 @task.docker(**config.PINTA_CONTAINER_TASK_ARGS)
+def find_production_area_related_external_ids(
+    connection_uri: str,
+    production_area_id: str,
+) -> list[int] | None:
+    """Return the external ids related to the production area, if any."""
+    import sqlalchemy
+    import sqlmodel
+    from pinta_db.primary_db.models.management import ProductionArea
+
+    engine = sqlalchemy.create_engine(connection_uri)
+    with sqlmodel.Session(engine) as session:
+        area_in_db = session.exec(
+            sqlmodel.select(ProductionArea).where(
+                ProductionArea.id == production_area_id
+            )
+        ).first()
+        if area_in_db is None:
+            msg = f"Production area {production_area_id} not found"
+            raise ValueError(msg)
+        return area_in_db.related_external_ids
+
+
+@task.docker(**config.PINTA_CONTAINER_TASK_ARGS)
 def find_dirty_update_areas(
     connection_uri: str,
 ) -> list[dict[str, str]]:

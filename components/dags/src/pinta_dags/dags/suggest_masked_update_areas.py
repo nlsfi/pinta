@@ -13,6 +13,7 @@ from pinta_dags.config import AirflowVariable
 from pinta_dags.tasks import (
     build_job_connection_uri_task,
     find_production_area_geometry,
+    find_production_area_related_external_ids,
     get_database_name,
 )
 
@@ -98,6 +99,7 @@ def create_suggest_masked_update_areas_dag(
             primary_connection_uri: str,
             job_connection_uri: str,
             production_area_wkt: str,
+            related_external_ids: list[int] | None,
         ) -> None:
             """Suggest update areas for the masks the DEM does not model flat."""
             import sqlalchemy
@@ -118,6 +120,7 @@ def create_suggest_masked_update_areas_dag(
                     job_session,
                     reader.OgrReader.sources_from_environment(),
                     area_of_interest=production_area_wkt,
+                    related_external_ids=related_external_ids,
                 )
 
         primary_connection_uri = config.connection_uri_template("pinta_processing_db")
@@ -142,10 +145,20 @@ def create_suggest_masked_update_areas_dag(
             find_production_area_geometry(primary_connection_uri, prod_area_id),
         )
 
+        # Web mask sources are narrowed down to the related external ids
+        # of the production area.
+        related_external_ids = cast(
+            "list[int] | None",
+            find_production_area_related_external_ids(
+                primary_connection_uri, prod_area_id
+            ),
+        )
+
         insert_update_area_suggestions(
             primary_connection_uri=primary_connection_uri,
             job_connection_uri=job_db_uri,
             production_area_wkt=production_area_wkt,
+            related_external_ids=related_external_ids,
         )
 
     return suggest_masked_update_areas_dag()
