@@ -1,0 +1,18 @@
+[
+  {
+    "layer_name": "Lake parts",
+    "layer_id": "lake_part",
+    "base_url": "https://your-geoapi/collections/collection_name",
+    "type_name": "lake_part",
+    "crs_name": "EPSG:3067",
+    "url_parameters": {"feature_type": "lake_part"}
+  },
+  {
+    "layer_name": "Sea parts",
+    "layer_id": "sea_part",
+    "base_url": "https://your-geoapi/collections/collection_name",
+    "type_name": "sea_part",
+    "crs_name": "EPSG:3067",
+    "url_parameters": {"feature_type": "sea_part"}
+  }
+]

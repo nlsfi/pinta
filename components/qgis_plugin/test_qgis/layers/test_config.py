@@ -21,7 +21,11 @@ from pathlib import Path
 import pytest
 from pinta_db.primary_db.models.all import ProductionArea
 
-from pinta_qgis_plugin.layers.config import BasemapLayerConfig, ModelLayerConfig
+from pinta_qgis_plugin.layers.config import (
+    BasemapLayerConfig,
+    ModelLayerConfig,
+    OapifLayerConfig,
+)
 
 
 @pytest.fixture
@@ -102,3 +106,20 @@ def test_model_layer_config_create_can_set_read_only():
     )
 
     assert layer_config.read_only is True
+
+
+def test_oapif_layer_config_from_json_and_url(tmp_path: Path):
+    json_path = tmp_path / "extra.json"
+    json_path.write_text(
+        '[{"layer_name": "Lake parts", "layer_id": "lake_part",'
+        ' "base_url": "https://host/collections/mttj", "type_name": "lake_part",'
+        ' "crs_name": "EPSG:3067", "style_path": "lake.qml",'
+        ' "url_parameters": {"feature_type": "lake_part", "limit": "10"}}]'
+    )
+
+    (parsed,) = OapifLayerConfig.from_json(json_path)
+
+    assert parsed.url == "https://host/collections/mttj?feature_type=lake_part&limit=10"
+    assert parsed.style_path == Path("lake.qml")
+    assert parsed.restrict_to_bbox == 1
+    assert parsed.visible_initially is True

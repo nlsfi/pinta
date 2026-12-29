@@ -24,7 +24,7 @@ from qgis.core import QgsLayerTreeGroup, QgsProject
 from pinta_qgis_plugin import exceptions
 from pinta_qgis_plugin.config import database
 from pinta_qgis_plugin.layers import config, raster_layer, vector_layer
-from pinta_qgis_plugin.project.config import job_layers
+from pinta_qgis_plugin.project.config import extra_layers, job_layers
 from pinta_qgis_plugin.project.groups.base_layer_collection import (
     GROUP_CUSTOM_PROPERTY_ID,
     BaseLayerCollection,
@@ -131,3 +131,10 @@ class JobLayerCollection(BaseLayerCollection):
                 self._add_map_layer_to_project(layer, layer_config, group)
             except exceptions.LayerCreationError:
                 LOGGER.exception("Failed to create layer %s", layer_config.layer_name)
+
+        for oapif_config in reversed(extra_layers.EXTRA_LAYERS):
+            try:
+                oapif = vector_layer.create_oapif_layer(oapif_config)
+                self._add_map_layer_to_project(oapif, oapif_config, group)
+            except exceptions.LayerCreationError:
+                LOGGER.exception("Failed to create layer %s", oapif_config.layer_name)

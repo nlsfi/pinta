@@ -217,3 +217,5 @@ preload
 xcom
 qs
 isdecimal
+oapif
+num

@@ -38,6 +38,7 @@ report.json
 test_data/**/*.copc.laz
 .airflow/
 /basemap_layer_config.json
+/production_area_extra_layer_config.json
 
 # Dem data inside test_data
 test_data/dem

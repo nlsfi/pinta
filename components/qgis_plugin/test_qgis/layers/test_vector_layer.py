@@ -23,6 +23,7 @@ import pytest
 from pytest_mock import MockerFixture
 from qgis.core import QgsDataSourceUri, QgsVectorLayer
 
+from pinta_qgis_plugin.exceptions import LayerCreationError
 from pinta_qgis_plugin.layers import config, vector_layer
 from pinta_qgis_plugin.project.config import management_layers
 
@@ -301,3 +302,55 @@ def test_only_related_external_ids_of_production_area_is_editable(
     assert all(read_only.values())
     index = layer.fields().lookupField("related_external_ids")
     assert layer.editorWidgetSetup(index).type() == "List"
+
+
+@pytest.fixture
+def oapif_config() -> config.OapifLayerConfig:
+    return config.OapifLayerConfig(
+        layer_name="Lake parts",
+        layer_id="lake_part",
+        base_url="https://host/collections/mttj",
+        type_name="lake_part",
+        crs_name="EPSG:3067",
+        url_parameters={"feature_type": "lake_part"},
+        min_scale=50000,
+    )
+
+
+def test_create_oapif_layer_builds_uri_and_returns_read_only_layer(
+    mocker: MockerFixture,
+    oapif_config: config.OapifLayerConfig,
+    empty_multipolygon_layer: QgsVectorLayer,
+):
+    mock_create = mocker.patch.object(
+        vector_layer,
+        "_create_qgs_vector_layer",
+        autospec=True,
+        return_value=empty_multipolygon_layer,
+    )
+
+    result = vector_layer.create_oapif_layer(oapif_config)
+
+    uri, name, provider = mock_create.call_args.args
+    assert (name, provider) == ("Lake parts", "oapif")
+    assert uri.param("url") == "https://host/collections/mttj?feature_type=lake_part"
+    assert uri.param("typename") == "lake_part"
+    assert uri.param("srsname") == "EPSG:3067"
+    assert uri.param("restrictToRequestBBOX") == "1"
+    assert result.readOnly()
+    assert result.hasScaleBasedVisibility()
+    assert result.customProperty(config.PINTA_LAYER_ID) == "lake_part"
+
+
+def test_create_oapif_layer_with_invalid_layer_raises(
+    mocker: MockerFixture, oapif_config: config.OapifLayerConfig
+):
+    mocker.patch.object(
+        vector_layer,
+        "_create_qgs_vector_layer",
+        autospec=True,
+        return_value=QgsVectorLayer("", "invalid", "oapif"),
+    )
+
+    with pytest.raises(LayerCreationError):
+        vector_layer.create_oapif_layer(oapif_config)

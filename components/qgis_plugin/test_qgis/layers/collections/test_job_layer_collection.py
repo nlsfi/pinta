@@ -243,3 +243,52 @@ def test_remove_all_from_project_removes_all_job_groups_and_layers(
     assert mock_qgs_project.removeMapLayer.call_count == 2
     job_parent.removeChildNode.assert_called_once_with(job_group)
     other_job_parent.removeChildNode.assert_called_once_with(other_job_group)
+
+
+def test_add_to_project_adds_extra_layers_and_skips_failing_ones(
+    layer_collection: job_layer_collection.JobLayerCollection,
+    vector_job_layer: QgsVectorLayer,
+    mock_qgs_project: MagicMock,
+    mocker: MockerFixture,
+):
+    good = config.OapifLayerConfig(
+        layer_name="Lake parts",
+        layer_id="lake_part",
+        base_url="https://host/collections/mttj",
+        type_name="lake_part",
+        crs_name="EPSG:3067",
+    )
+    bad = config.OapifLayerConfig(
+        layer_name="Sea parts",
+        layer_id="sea_part",
+        base_url="https://host/collections/mttj",
+        type_name="sea_part",
+        crs_name="EPSG:3067",
+    )
+    mocker.patch.object(job_layer_collection.job_layers, "LAYERS", [])
+    mocker.patch.object(job_layer_collection.extra_layers, "EXTRA_LAYERS", [good, bad])
+    mock_create = mocker.patch.object(
+        job_layer_collection.vector_layer,
+        "create_oapif_layer",
+        autospec=True,
+        side_effect=lambda cfg: (
+            vector_job_layer
+            if cfg is good
+            else (_ for _ in ()).throw(exceptions.LayerCreationError(cfg.layer_name))
+        ),
+    )
+    group = mocker.MagicMock()
+    mocker.patch.object(
+        layer_collection, "add_group_to_project", autospec=True, return_value=group
+    )
+
+    layer_collection.set_database_name("production_area_db")
+    layer_collection.set_group_name("group_name")
+    layer_collection.add_to_project()
+
+    assert mock_create.call_count == 2
+    group.addLayer.assert_called_once_with(vector_job_layer)
+    assert (
+        vector_job_layer.customProperty(layer_collection.COLLECTION_ID_KEY)
+        == layer_collection.collection_id
+    )
