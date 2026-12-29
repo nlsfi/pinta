@@ -68,5 +68,14 @@ try:
         if not PINTA_BASE_MAP_LAYER_CONFIG.exists():
             raise FileNotFoundError(PINTA_BASE_MAP_LAYER_CONFIG)
 
+    # Optional: without it no extra layers are added to production areas.
+    PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG: Path | None = None
+    if (
+        extra_config_path := os.environ.get("PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG")
+    ) is not None:
+        PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG = Path(extra_config_path)
+        if not PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG.exists():
+            raise FileNotFoundError(PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG)
+
 except KeyError as e:
     raise EnvironmentVariableError(e.args[0]) from None

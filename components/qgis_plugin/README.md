@@ -35,6 +35,13 @@ Here is an example of a basemap layer config:
 
 ```
 
+## Extra production area layers
+
+Read-only OGC API Features layers can be shown in the production
+area group. Set `PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG` to the path of a JSON file modelled on
+[production_area_extra_layer_config.example.json](src/pinta_qgis_plugin/resources/layer_config/production_area_extra_layer_config.example.json).
+Without the variable no extra layers are added; a missing file raises an error. A layer that fails to load is skipped.
+
 ## Development
 
 ### Translating with QT Linguistic

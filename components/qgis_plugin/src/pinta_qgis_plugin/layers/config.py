@@ -186,6 +186,51 @@ class BasemapLayerConfig(BaseLayerConfig):
 
 
 @dataclasses.dataclass(kw_only=True)
+class OapifLayerConfig(BaseLayerConfig):
+    """Configuration for a read-only OGC API Features layer."""
+
+    base_url: str
+    type_name: str
+    crs_name: str
+    layer_id: str
+    url_parameters: dict[str, str] = dataclasses.field(default_factory=dict)
+    restrict_to_bbox: int = 1
+    filter: str | None = None
+    user_name: str | None = None
+    password: str | None = None
+    page_size: int | None = None
+    max_num_features: int | None = None
+    min_scale: float | None = None
+    max_scale: float | None = None
+    style_path: Path | None = None
+
+    @staticmethod
+    def from_json(file_path: Path) -> list["OapifLayerConfig"]:
+        """Read a list of OapifLayerConfig from a JSON file."""
+        with file_path.open("r") as f:
+            content = json.load(f)
+        return [
+            OapifLayerConfig(
+                **{
+                    **config,
+                    "style_path": Path(config["style_path"])
+                    if config.get("style_path")
+                    else None,
+                }
+            )
+            for config in content
+        ]
+
+    @property
+    def url(self) -> str:
+        """Collection URL with the URL parameters appended."""
+        if not self.url_parameters:
+            return self.base_url
+        query = "&".join(f"{k}={v}" for k, v in self.url_parameters.items())
+        return f"{self.base_url}?{query}"
+
+
+@dataclasses.dataclass(kw_only=True)
 class RasterModelLayerConfig(RasterLayerConfig):
     """Configuration for a PostGIS raster layer."""
 

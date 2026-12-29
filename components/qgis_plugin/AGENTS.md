@@ -19,6 +19,9 @@ Load `nls-qgis` and `pyqgis-dev` before editing plugin code.
 - Non-Python package data (`*.ui`, `*.svg`, `*.ts`, `resources/`,
   `metadata.txt`) must match the `include` list in `pyproject.toml`.
 - Default basemaps: `src/pinta_qgis_plugin/resources/layer_config/basemap_layer_config.json`.
+- Optional extra production area layers (OGC API Features) come from
+  `PINTA_PRODUCTION_AREA_EXTRA_LAYER_CONFIG`; see
+  `resources/layer_config/production_area_extra_layer_config.example.json`.
 
 ## Run and test
 

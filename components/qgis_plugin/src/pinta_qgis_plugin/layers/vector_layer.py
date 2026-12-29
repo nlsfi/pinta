@@ -18,13 +18,14 @@
 
 import logging
 
-from qgis.core import QgsDataSourceUri, QgsVectorLayer
+from qgis.core import QgsDataSourceUri, QgsVectorLayer, QgsWkbTypes
 
 from pinta_qgis_plugin.exceptions import LayerCreationError
 from pinta_qgis_plugin.layers import styles, utils
 from pinta_qgis_plugin.layers.config import (
     LAYER_ID_COLUMN,
     PINTA_LAYER_ID,
+    OapifLayerConfig,
     VectorLayerConfig,
 )
 
@@ -72,4 +73,49 @@ def create_vector_layer(
     if config.value_maps:
         utils.set_value_maps(layer, config)
 
+    return layer
+
+
+def _oapif_uri(config: OapifLayerConfig) -> QgsDataSourceUri:
+    uri = QgsDataSourceUri()
+    uri.setParam("url", config.url)
+    uri.setParam("typename", config.type_name)
+    uri.setParam("restrictToRequestBBOX", str(config.restrict_to_bbox))
+    uri.setParam("srsname", config.crs_name)
+    if config.filter:
+        uri.setParam("filter", config.filter)
+    if config.user_name:
+        uri.setUsername(config.user_name)
+    if config.password:
+        uri.setPassword(config.password)
+    if config.page_size:
+        uri.setParam("pageSize", str(config.page_size))
+    if config.max_num_features:
+        uri.setParam("maxNumFeatures", str(config.max_num_features))
+    return uri
+
+
+def create_oapif_layer(config: OapifLayerConfig) -> QgsVectorLayer:
+    """Create a read-only OGC API Features layer."""
+    uri = _oapif_uri(config)
+    layer = _create_qgs_vector_layer(uri, config.layer_name, "oapif")
+    if not layer.isValid():
+        raise LayerCreationError(config.layer_name)
+
+    layer.setReadOnly(True)
+    # A layer without features has no geometry type and cannot be styled yet.
+    if config.style_path is not None and layer.geometryType() not in (
+        QgsWkbTypes.NullGeometry,
+        QgsWkbTypes.UnknownGeometry,
+    ):
+        styles.apply_style(layer, config.style_path)
+
+    if config.min_scale is not None:
+        layer.setMinimumScale(config.min_scale)
+    if config.max_scale is not None:
+        layer.setMaximumScale(config.max_scale)
+    if config.min_scale is not None or config.max_scale is not None:
+        layer.setScaleBasedVisibility(True)
+
+    layer.setCustomProperty(PINTA_LAYER_ID, config.layer_id)
     return layer
