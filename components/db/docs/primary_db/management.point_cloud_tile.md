@@ -43,6 +43,7 @@ erDiagram
   varchar database_name
   processing_status processing_status
   timestamp_without_time_zone processing_status_last_updated
+  bigint__ related_external_ids
 }
 ```
 
