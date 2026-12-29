@@ -66,7 +66,7 @@ def test_create_layer_with_valid_layer_returns_layer(
     mock_uri.setKeyColumn.assert_called_once_with("id")
     mock_uri.setWkbType.assert_called_once()
     mock_uri.setSrid.assert_called_once_with("3067")
-    assert production_area_layer.readOnly() is True
+    assert production_area_layer.readOnly() is False
 
 
 def test_create_layer_honors_read_only_config(
@@ -272,3 +272,32 @@ def test_create_layer_with_invalid_layer_raises_exception(
         )
 
     mock_layer.setReadOnly.assert_not_called()
+
+
+def test_only_related_external_ids_of_production_area_is_editable(
+    mocker: MockerFixture, mock_uri: MagicMock
+):
+    layer = QgsVectorLayer(
+        "MultiPolygon?field=id:string&field=name:string"
+        "&field=database_name:string&field=processing_status:string"
+        "&field=processing_status_last_updated:string"
+        "&field=related_external_ids:string",
+        "Production area",
+        "memory",
+    )
+
+    mocker.patch.object(vector_layer, "_create_qgs_vector_layer", return_value=layer)
+
+    vector_layer.create_vector_layer(
+        management_layers.PRODUCTION_AREA, PROVIDER, mock_uri
+    )
+
+    form_config = layer.editFormConfig()
+    read_only = {
+        field.name(): form_config.readOnly(index)
+        for index, field in enumerate(layer.fields())
+    }
+    assert read_only.pop("related_external_ids") is False
+    assert all(read_only.values())
+    index = layer.fields().lookupField("related_external_ids")
+    assert layer.editorWidgetSetup(index).type() == "List"

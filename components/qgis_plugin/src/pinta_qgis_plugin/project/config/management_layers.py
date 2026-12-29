@@ -30,13 +30,20 @@ PRODUCTION_AREA = ModelLayerConfig.create(
     db_model=ProductionArea,
     layer_name=tr("Production area"),
     layer_id="production_area",
-    read_only=True,
+    read_only_fields=[
+        "id",
+        "name",
+        "database_name",
+        "processing_status",
+        "processing_status_last_updated",
+    ],
     aliases={
         **config.COMMON_ALIASES,
         "name": tr("Name"),
         "database_name": tr("Database name"),
         "processing_status": tr("Processing status"),
         "processing_status_last_updated": tr("Processing status last updated"),
+        "related_external_ids": tr("Related external ids"),
     },
     value_maps=[
         config.ValueMapConfig(

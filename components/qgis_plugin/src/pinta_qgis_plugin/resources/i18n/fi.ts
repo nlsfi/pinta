@@ -189,6 +189,11 @@
         <translation>Ajon tilan viimeinen muutosaika</translation>
     </message>
     <message>
+        <location filename="../../project/config/management_layers.py" line="30"/>
+        <source>Related external ids</source>
+        <translation>Liittyvät ulkoiset tunnisteet</translation>
+    </message>
+    <message>
         <location filename="../../project/config/job_layers.py" line="76"/>
         <source>Energy sum</source>
         <translation>Energiasumma</translation>

@@ -396,6 +396,13 @@
         </config>
       </editWidget>
     </field>
+    <field configurationFlags="NoFlag" name="related_external_ids">
+      <editWidget type="List">
+        <config>
+          <Option/>
+        </config>
+      </editWidget>
+    </field>
     <field configurationFlags="NoFlag" name="processing_status">
       <editWidget type="ValueMap">
         <config>
@@ -489,18 +496,21 @@ def my_form_open(dialog, layer, feature):
     <field editable="1" name="id"/>
     <field editable="1" name="name"/>
     <field editable="1" name="processing_status"/>
+    <field editable="1" name="related_external_ids"/>
   </editable>
   <labelOnTop>
     <field labelOnTop="0" name="database_name"/>
     <field labelOnTop="0" name="id"/>
     <field labelOnTop="0" name="name"/>
     <field labelOnTop="0" name="processing_status"/>
+    <field labelOnTop="0" name="related_external_ids"/>
   </labelOnTop>
   <reuseLastValue>
     <field name="database_name" reuseLastValue="0"/>
     <field name="id" reuseLastValue="0"/>
     <field name="name" reuseLastValue="0"/>
     <field name="processing_status" reuseLastValue="0"/>
+    <field name="related_external_ids" reuseLastValue="0"/>
   </reuseLastValue>
   <dataDefinedFieldProperties/>
   <widgets/>
