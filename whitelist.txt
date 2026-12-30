@@ -219,3 +219,6 @@ qs
 isdecimal
 oapif
 num
+geoapi
+xy
+iloc
