@@ -32,6 +32,8 @@ POLYGON_GEOMETRY_TYPES = ("Polygon", "MultiPolygon")
 RASTER_FLAT_ELEVATION_TOLERANCE = 0.0
 
 WORK_IDS_QUERY_PARAMETER = "work_ids"
+BBOX_QUERY_PARAMETER = "bbox"
+BBOX_CRS_QUERY_PARAMETER = "bbox-crs"
 
 
 def find_mask_polygons(
@@ -45,11 +47,16 @@ def find_mask_polygons(
     the project CRS. Polygons outside `area_of_interest` (when given) and polygons
     whose elevation cannot be resolved are dropped.
 
-    A non-empty `related_external_ids` limits web sources to those with
-    the `work_ids` query parameter.
+    Web sources are queried with the bounding box of `area_of_interest` (as a
+    prefilter) and, when `related_external_ids` is non-empty, with the
+    `work_ids` query parameter.
     """
     frame = reader.read_ogr_geodataframe(
-        sources, query_parameters=_related_external_ids_parameters(related_external_ids)
+        sources,
+        query_parameters={
+            **_related_external_ids_parameters(related_external_ids),
+            **_bbox_parameters(area_of_interest),
+        },
     )
     _warn_about_unknown_source_layers(frame)
     frame = _filter_to_polygons_only(frame)
@@ -70,6 +77,26 @@ def _related_external_ids_parameters(
     if not related_external_ids:
         return {}
     return {WORK_IDS_QUERY_PARAMETER: ",".join(map(str, related_external_ids))}
+
+
+def _bbox_parameters(area_of_interest: str | None) -> dict[str, str]:
+    """Build the geoapi bbox of the area, in northing, easting axis order.
+
+    The area is in the project CRS (EPSG:3067, easting, northing), which only
+    differs from the geoapi CRS (EPSG:3903) in axis order.
+    """
+    if area_of_interest is None:
+        return {}
+    if int(Settings.DB_SRID) != ogr.GEOAPI_XY_SRID:
+        message = (
+            f"The geoapi bbox needs EPSG:{ogr.GEOAPI_XY_SRID}, got {Settings.DB_SRID}"
+        )
+        raise ValueError(message)
+    min_x, min_y, max_x, max_y = shapely_wkt.loads(area_of_interest).bounds
+    return {
+        BBOX_QUERY_PARAMETER: f"{min_y},{min_x},{max_y},{max_x}",
+        BBOX_CRS_QUERY_PARAMETER: ogr.GEOAPI_CRS_URI,
+    }
 
 
 def _warn_about_unknown_source_layers(frame: geopandas.GeoDataFrame) -> None:

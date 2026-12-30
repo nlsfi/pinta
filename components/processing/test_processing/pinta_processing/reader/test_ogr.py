@@ -191,15 +191,106 @@ def test_explicit_layer_takes_precedence_over_the_name(tmp_path: pathlib.Path):
     assert result[ogr.SOURCE_LAYER_NAME_COLUMN].tolist() == ["lakes"]
 
 
-def test_rejects_a_web_result_reaching_the_limit(
+def _serve_pages(
+    monkeypatch: pytest.MonkeyPatch,
+    features: list[Polygon],
+    ignore_offset: bool = False,
+) -> list[str]:
+    """Serve `features` as pages by the `limit` and `offset` of the URL."""
+    urls: list[str] = []
+
+    def fake_read_file(url: str, **_kwargs: typing.Any) -> geopandas.GeoDataFrame:
+        urls.append(url)
+        query = ogr._query_values(url)
+        limit = int(query["limit"][0])
+        offset = 0 if ignore_offset else int(query["offset"][0])
+        page = features[offset : offset + limit]
+        ids = list(range(offset, offset + len(page)))
+        return _frame(page, id=ids)
+
+    monkeypatch.setattr(geopandas, "read_file", fake_read_file)
+    return urls
+
+
+def test_reads_web_sources_page_by_page_until_a_short_page(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    frame = _frame([_SQUARE, _OTHER_SQUARE])
-    monkeypatch.setattr(geopandas, "read_file", lambda *_a, **_k: frame)
+    urls = _serve_pages(monkeypatch, [_SQUARE] * 5)
+
+    result = ogr.read_ogr_geodataframe(
+        [ogr.OgrSource("http://geoapi/items?limit=2", layer="x")]
+    )
+
+    assert len(result) == 5
+    assert result[ogr.SOURCE_LAYER_NAME_COLUMN].tolist() == ["x"] * 5
+    assert [ogr._query_values(url)["offset"] for url in urls] == [["0"], ["2"], ["4"]]
+
+
+def test_a_full_last_page_is_followed_by_an_empty_page(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    urls = _serve_pages(monkeypatch, [_SQUARE] * 4)
+
+    result = ogr.read_ogr_geodataframe(
+        [ogr.OgrSource("http://geoapi/items?limit=2", layer="x")]
+    )
+
+    assert len(result) == 4
+    assert len(urls) == 3
+
+
+def test_an_empty_web_source_gives_an_empty_frame(monkeypatch: pytest.MonkeyPatch):
+    _serve_pages(monkeypatch, [])
+
+    result = ogr.read_ogr_geodataframe(
+        [ogr.OgrSource("http://geoapi/items", layer="x")]
+    )
+
+    assert result.empty
+
+
+def test_rejects_a_service_ignoring_the_offset(monkeypatch: pytest.MonkeyPatch):
+    _serve_pages(monkeypatch, [_SQUARE] * 4, ignore_offset=True)
     source = ogr.OgrSource("http://geoapi/items?limit=2", layer="x")
 
-    with pytest.raises(exceptions.OgrSourceError, match="truncated"):
+    with pytest.raises(exceptions.OgrSourceError, match="ignore the offset"):
         ogr.read_ogr_geodataframe([source])
+
+
+def test_rejects_a_web_source_exceeding_the_page_cap(monkeypatch: pytest.MonkeyPatch):
+    _serve_pages(monkeypatch, [_SQUARE] * 10)
+    monkeypatch.setattr(ogr, "MAX_PAGES", 2)
+    source = ogr.OgrSource("http://geoapi/items?limit=2", layer="x")
+
+    with pytest.raises(exceptions.OgrSourceError, match="more than 2 pages"):
+        ogr.read_ogr_geodataframe([source])
+
+
+def test_swaps_the_axes_of_geoapi_sources(monkeypatch: pytest.MonkeyPatch):
+    northing_easting = Polygon(
+        [
+            (7025840.5, 254669.2, 0.6),
+            (7025841.5, 254669.2, 0.6),
+            (7025841.5, 254670.2, 0.6),
+        ]
+    )
+    monkeypatch.setattr(
+        geopandas,
+        "read_file",
+        lambda *_a, **_k: _frame([northing_easting], crs="EPSG:4326"),
+    )
+    source = ogr.OgrSource("http://geoapi/items", layer="x")
+
+    result = ogr.read_ogr_geodataframe(
+        [source], query_parameters={"bbox-crs": ogr.GEOAPI_CRS_URI}
+    )
+
+    assert result.crs == "EPSG:3067"
+    assert list(result.geometry.iloc[0].exterior.coords[0]) == [
+        254669.2,
+        7025840.5,
+        0.6,
+    ]
 
 
 def test_rejects_a_source_with_a_colliding_source_layer_attribute(
@@ -348,7 +439,7 @@ def test_parse_ogr_source_without_a_layer_suffix_has_no_layer() -> None:
         "GPKG:/input/masks.gpkg",
         # An OGC API - Features collection URL, which needs no layer suffix,
         # with the service's own query parameters.
-        "OAPIF:https://example.org/collections/x?bbox=4,52,5,53&limit=1000",
+        "OAPIF:https://example.org/collections/x?bbox=4,52,5,53&limit=10",
     ],
 )
 def test_parse_ogr_source_keeps_the_data_source_verbatim(data_source: str) -> None:
@@ -456,4 +547,4 @@ def test_reads_web_sources_with_the_query_parameters(
         query_parameters={"work_ids": "1,2"},
     )
 
-    assert read_urls == ["http://geoapi/items?f=json&work_ids=1,2"]
+    assert read_urls == ["http://geoapi/items?f=json&work_ids=1,2&limit=10&offset=0"]

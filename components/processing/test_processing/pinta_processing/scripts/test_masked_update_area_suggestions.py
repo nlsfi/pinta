@@ -384,3 +384,42 @@ def test_related_external_ids_are_sent_as_work_ids(
     )
 
     read.assert_called_once_with([], query_parameters=expected)
+
+
+@pytest.mark.parametrize(
+    ("related_external_ids", "expected_work_ids"),
+    [(None, {}), ([5, 6], {"work_ids": "5,6"})],
+)
+def test_sources_are_queried_with_the_area_bbox(
+    mocker: MockerFixture,
+    related_external_ids: list[int] | None,
+    expected_work_ids: dict[str, str],
+):
+    read = _mock_sources(mocker, _source_frame([], []))
+
+    masked_update_area_suggestions.find_mask_polygons(
+        [], _PRODUCTION_AREA.wkt, related_external_ids
+    )
+
+    assert read.call_args.kwargs["query_parameters"] == {
+        "bbox": "-5.0,-5.0,20.0,20.0",
+        "bbox-crs": "http://www.opengis.net/def/crs/EPSG/0/3903",
+        **expected_work_ids,
+    }
+
+
+def test_bbox_is_written_in_northing_easting_order(mocker: MockerFixture):
+    read = _mock_sources(mocker, _source_frame([], []))
+    area = Polygon([(1, 2), (3, 2), (3, 8), (1, 8)])
+
+    masked_update_area_suggestions.find_mask_polygons([], area.wkt)
+
+    assert read.call_args.kwargs["query_parameters"]["bbox"] == "2.0,1.0,8.0,3.0"
+
+
+def test_sources_are_queried_without_bbox_without_an_area(mocker: MockerFixture):
+    read = _mock_sources(mocker, _source_frame([], []))
+
+    masked_update_area_suggestions.find_mask_polygons([])
+
+    assert read.call_args.kwargs["query_parameters"] == {}
