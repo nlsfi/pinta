@@ -52,3 +52,7 @@ Component instructions: [lib](components/lib/AGENTS.md), [db](components/db/AGEN
 ## Reference documentation
 
 When working in an area covered by one of these files, read it first: [README](README.md), [dev container](.devcontainer/README.md), and the component READMEs for [lib](components/lib/README.md), [db](components/db/README.md), [processing](components/processing/README.md), [dags](components/dags/README.md), [backend](components/backend/README.md), [qgis_plugin](components/qgis_plugin/README.md) and [e2e](components/e2e/README.md).
+
+Read domain-model.md when domain terms appear in the task.
+
+- [Domain model](doc/domain-model.md) — canonical glossary of business terms and relationships
