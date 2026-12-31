@@ -43,6 +43,8 @@ _UNEVEN_AREA = shapely.box(_LEFT + 44, _BOTTOM + 4, _LEFT + 76, _TOP - 4)
 _NODATA_AREA = shapely.box(_LEFT + 200, _BOTTOM + 4, _LEFT + 250, _TOP - 4)
 
 _WATER_LEVEL = 100.5
+# Elevation of the flat left half of the test raster.
+_FLAT_DEM_VALUE = 1.0
 
 
 def _write_primary_dem(admin_primary_session: "Session") -> None:
@@ -62,15 +64,11 @@ def _write_primary_dem(admin_primary_session: "Session") -> None:
 
 
 def _lake_source(
-    path: pathlib.Path, *geometries: shapely.Polygon
+    path: pathlib.Path, *geometries: shapely.Polygon, elevation: float = _WATER_LEVEL
 ) -> list[ogr.OgrSource]:
-    """Write the geometries as a lake part source with only a surveyed level."""
+    """Write the geometries as a lake part source with z set to the water level."""
     geopandas.GeoDataFrame(
-        {
-            "average_water_level": [None] * len(geometries),
-            "surveyed_water_level": [_WATER_LEVEL] * len(geometries),
-        },
-        geometry=list(geometries),
+        geometry=[shapely.force_3d(geometry, elevation) for geometry in geometries],
         crs=f"EPSG:{Settings.DB_SRID}",
     ).to_file(path, layer="lake_part")
     return [ogr.OgrSource(str(path))]
@@ -103,7 +101,7 @@ def test_uneven_mask_is_suggested_as_an_update_area(
     assert len(suggestions) == 1
     stored = _suggestions(processing_worker_session)
     assert len(stored) == 1
-    # The source carries no average water level, so the surveyed one wins.
+    # The elevation is the median z of the mask geometry.
     assert stored[0].elevation == _WATER_LEVEL
     assert to_shape(stored[0].geom).equals(_UNEVEN_AREA)
 
@@ -115,7 +113,9 @@ def test_flat_mask_is_not_suggested(
     tmp_path: pathlib.Path,
 ) -> None:
     _write_primary_dem(admin_primary_session)
-    sources = _lake_source(tmp_path / "masks.gpkg", _FLAT_AREA)
+    sources = _lake_source(
+        tmp_path / "masks.gpkg", _FLAT_AREA, elevation=_FLAT_DEM_VALUE
+    )
 
     suggestions = (
         masked_update_area_suggestions.insert_update_area_suggestions_with_elevation(
@@ -190,12 +190,12 @@ def test_reads_the_elevations_of_a_multi_layer_geopackage(
     """Layer names and attributes come straight out of GDAL, not from config."""
     path = tmp_path / "masks.gpkg"
     lakes = geopandas.GeoDataFrame(
-        {"average_water_level": [80.5]},
-        geometry=[shapely.box(0, 0, 10, 10)],
+        geometry=[shapely.force_3d(shapely.box(0, 0, 10, 10), 80.5)],
         crs=f"EPSG:{Settings.DB_SRID}",
     )
     sea = geopandas.GeoDataFrame(
-        geometry=[shapely.box(20, 20, 30, 30)], crs=f"EPSG:{Settings.DB_SRID}"
+        geometry=[shapely.force_3d(shapely.box(20, 20, 30, 30), 12.0)],
+        crs=f"EPSG:{Settings.DB_SRID}",
     )
     lakes.to_file(path, layer="lake_part")
     sea.to_file(path, layer="sea_part")
@@ -208,5 +208,5 @@ def test_reads_the_elevations_of_a_multi_layer_geopackage(
         (polygon["source_layer"], polygon["elevation"]) for polygon in polygons
     ) == [
         ("lake_part", 80.5),
-        ("sea_part", masked_update_area_suggestions.SEA_PART_ELEVATION),
+        ("sea_part", 12.0),
     ]

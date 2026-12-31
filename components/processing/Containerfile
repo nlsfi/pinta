@@ -3,6 +3,7 @@ ARG PROCESSING_BUILD_DEPS_IMAGE=ghcr.io/nlsfi/pinta/processing-build-deps:latest
 # Lastools source: lastools-online or lastools-local
 # With local put lastools to external/LAStools/LAStools.tar.gz
 ARG LASTOOLS_SOURCE=lastools-online
+# hadolint ignore=DL3007
 FROM ${PROCESSING_BUILD_DEPS_IMAGE} AS processing-build-deps
 
 FROM redhat/ubi10:10.1 AS base

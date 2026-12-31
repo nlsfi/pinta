@@ -29,6 +29,9 @@ SOURCE_LAYER_NAME_COLUMN = "source_layer"
 # such convention of its own.
 LAYER_SEPARATOR = "|layername="
 
+# Median of all z values of the feature geometry, NaN if it has none.
+ELEVATION_COLUMN = "elevation"
+
 DEFAULT_PAGE_SIZE = 10
 # Safety cap against a service that never runs out of pages.
 MAX_PAGES = 1000
@@ -144,6 +147,8 @@ def read_ogr_geodataframe(
     are read page by page (`limit` is the page size) until they run out of
     features. A web source queried with the geoapi `bbox-crs` (EPSG:3903) has
     its coordinates axis swapped into EPSG:3067 before the reprojection.
+    Every row gets the median of the z values of its geometry in the
+    `elevation` column (NaN when the geometry has no z).
     """
     target_crs = crs if crs is not None else f"EPSG:{Settings.DB_SRID}"
 
@@ -233,9 +238,32 @@ def _read_layer(
             ),
         )
 
+    if ELEVATION_COLUMN in frame.columns:
+        raise exceptions.OgrSourceError(
+            source=description,
+            reason=(
+                f"source has an attribute named {ELEVATION_COLUMN!r}, which "
+                "collides with the elevation column of the combined frame"
+            ),
+        )
+
     frame = frame.rename_geometry(GEOMETRY_COLUMN)
     frame[SOURCE_LAYER_NAME_COLUMN] = label
+    frame[ELEVATION_COLUMN] = _median_elevations(frame.geometry)
     return frame
+
+
+def _median_elevations(geometries: geopandas.GeoSeries) -> np.ndarray:
+    """Return the median z of all coordinates of each geometry, NaN if no z."""
+    medians = np.full(len(geometries), np.nan)
+    for index, geometry in enumerate(geometries.values):
+        if geometry is None or geometry.is_empty or not geometry.has_z:
+            continue
+        z_values = shapely.get_coordinates(geometry, include_z=True)[:, 2]
+        z_values = z_values[~np.isnan(z_values)]
+        if z_values.size:
+            medians[index] = np.median(z_values)
+    return medians
 
 
 def _is_web_source(data_source: str) -> bool:
@@ -370,6 +398,7 @@ def _empty_geodataframe(crs: str) -> geopandas.GeoDataFrame:
         {
             GEOMETRY_COLUMN: geopandas.GeoSeries([], crs=crs),
             SOURCE_LAYER_NAME_COLUMN: pd.Series([], dtype="str"),
+            ELEVATION_COLUMN: pd.Series([], dtype="float64"),
         },
         geometry=GEOMETRY_COLUMN,
         crs=crs,

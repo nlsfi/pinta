@@ -28,6 +28,7 @@ def _source_frame(
     geometries: list, layers: list[str], **attributes: typing.Any
 ) -> geopandas.GeoDataFrame:
     """Build a frame shaped like the combined OGR reader output."""
+    attributes.setdefault(ogr.ELEVATION_COLUMN, [80.5] * len(geometries))
     frame = geopandas.GeoDataFrame(
         {**attributes, ogr.SOURCE_LAYER_NAME_COLUMN: layers},
         geometry=geopandas.GeoSeries(geometries, crs=constants.DEFAULT_CRS),
@@ -64,69 +65,32 @@ def _mock_dem(mocker: MockerFixture, array: np.ndarray) -> MagicMock:
     return postgis_reader
 
 
-def test_lake_polygon_takes_the_average_water_level(mocker: MockerFixture):
-    _mock_sources(
-        mocker,
-        _source_frame(
-            [_LAKE],
-            ["lake_part"],
-            average_water_level=[80.5],
-            surveyed_water_level=[81.5],
-        ),
-    )
+def test_polygon_takes_the_elevation_column(mocker: MockerFixture):
+    _mock_sources(mocker, _source_frame([_LAKE], ["lake_part"], elevation=[81.5]))
 
     polygons = masked_update_area_suggestions.find_mask_polygons([])
 
     assert len(polygons) == 1
-    assert polygons[0]["elevation"] == 80.5
+    assert polygons[0]["elevation"] == 81.5
     assert polygons[0]["source_layer"] == "lake_part"
 
 
-def test_lake_polygon_falls_back_to_the_surveyed_water_level(mocker: MockerFixture):
+def test_polygon_without_z_values_is_skipped(mocker: MockerFixture):
     _mock_sources(
-        mocker,
-        _source_frame(
-            [_LAKE],
-            ["lake_part"],
-            average_water_level=[None],
-            surveyed_water_level=[81.5],
-        ),
+        mocker, _source_frame([_LAKE], ["lake_part"], elevation=[float("nan")])
     )
 
-    assert masked_update_area_suggestions.find_mask_polygons([])[0]["elevation"] == 81.5
+    assert masked_update_area_suggestions.find_mask_polygons([]) == []
 
 
-def test_sea_polygon_gets_the_fixed_sea_elevation(mocker: MockerFixture):
-    # The sources carry no sea level, so the sea surface is modelled at a
-    # fixed elevation.
-    _mock_sources(mocker, _source_frame([_LAKE], ["sea_part"]))
+def test_unknown_layer_is_kept_with_a_warning(
+    mocker: MockerFixture, caplog: pytest.LogCaptureFixture
+):
+    _mock_sources(mocker, _source_frame([_LAKE], ["quarry"], elevation=[10.0]))
 
     polygons = masked_update_area_suggestions.find_mask_polygons([])
 
-    assert polygons[0]["elevation"] == masked_update_area_suggestions.SEA_PART_ELEVATION
-
-
-def test_lake_polygon_without_a_water_level_is_skipped(mocker: MockerFixture):
-    _mock_sources(
-        mocker,
-        _source_frame(
-            [_LAKE],
-            ["lake_part"],
-            average_water_level=[None],
-            surveyed_water_level=[None],
-        ),
-    )
-
-    assert masked_update_area_suggestions.find_mask_polygons([]) == []
-
-
-def test_polygon_of_an_unknown_layer_is_skipped_with_a_warning(
-    mocker: MockerFixture, caplog: pytest.LogCaptureFixture
-):
-    # Only lakes and the sea have an elevation rule.
-    _mock_sources(mocker, _source_frame([_LAKE], ["quarry"], elevation=[10.0]))
-
-    assert masked_update_area_suggestions.find_mask_polygons([]) == []
+    assert [polygon["elevation"] for polygon in polygons] == [10.0]
     assert "quarry" in caplog.text
 
 
@@ -210,8 +174,8 @@ def test_the_given_sources_are_read_as_one_dataset(mocker: MockerFixture):
     assert read.call_args.args[0] == sources
 
 
-def test_uneven_dem_is_suggested_as_an_update_area(mocker: MockerFixture):
-    _mock_dem(mocker, np.array([[1.0, 1.0], [1.0, 1.5]], dtype=np.float32))
+def test_one_differing_pixel_is_suggested_as_an_update_area(mocker: MockerFixture):
+    _mock_dem(mocker, np.array([[80.5, 80.5], [80.5, 80.6]], dtype=np.float32))
 
     suggestion = masked_update_area_suggestions.build_update_area_suggestions(
         MagicMock(), **_polygon()
@@ -237,8 +201,8 @@ def test_elevations_are_read_from_the_primary_dem(mocker: MockerFixture):
     assert wkt == _LAKE.wkt
 
 
-def test_flat_dem_is_not_suggested(mocker: MockerFixture):
-    _mock_dem(mocker, np.full((2, 2), 1.0, dtype=np.float32))
+def test_dem_matching_the_mask_elevation_is_not_suggested(mocker: MockerFixture):
+    _mock_dem(mocker, np.full((2, 2), 80.5, dtype=np.float32))
 
     assert (
         masked_update_area_suggestions.build_update_area_suggestions(
@@ -248,14 +212,14 @@ def test_flat_dem_is_not_suggested(mocker: MockerFixture):
     )
 
 
-def test_pixels_outside_the_polygon_do_not_make_the_surface_uneven(
+def test_pixels_outside_the_polygon_do_not_differ_from_the_mask(
     mocker: MockerFixture,
 ):
     # The read is clipped to the polygon, so everything outside it is nodata
     # and must not count as a differing elevation.
     _mock_dem(
         mocker,
-        np.array([[1.0, constants.DEFAULT_NODATA], [1.0, 1.0]], dtype=np.float32),
+        np.array([[80.5, constants.DEFAULT_NODATA], [80.5, 80.5]], dtype=np.float32),
     )
     assert (
         masked_update_area_suggestions.build_update_area_suggestions(
@@ -290,17 +254,17 @@ def test_polygon_outside_the_dem_tiles_fails(mocker: MockerFixture):
 
 
 @pytest.mark.parametrize(
-    ("elevations", "tolerance", "expected"),
+    ("pixels", "tolerance", "expected"),
     [
-        ([1.0, 1.0, 1.0], 0.0, True),
-        ([1.0, 1.0, 1.01], 0.0, False),
-        ([1.0, 1.0, 1.01], 0.05, True),
+        ([80.5, 80.5], 0.0, True),
+        ([80.5, 80.6], 0.0, False),
+        ([80.5, 80.6], 0.2, True),
     ],
 )
-def test_is_flat(elevations: list[float], tolerance: float, expected: bool):
+def test_matches_elevation(pixels: list[float], tolerance: float, expected: bool):
     assert (
-        masked_update_area_suggestions.is_flat(
-            np.array(elevations, dtype=np.float32), tolerance
+        masked_update_area_suggestions.matches_elevation(
+            np.array(pixels, dtype=np.float32), 80.5, tolerance
         )
         is expected
     )
@@ -328,7 +292,7 @@ def test_every_uneven_mask_is_inserted_in_one_batch(mocker: MockerFixture):
 
 def test_flat_masks_are_left_out_of_the_batch(mocker: MockerFixture):
     _mock_sources(mocker, _source_frame([_LAKE], ["sea_part"]))
-    _mock_dem(mocker, np.full((2, 2), 1.0, dtype=np.float32))
+    _mock_dem(mocker, np.full((2, 2), 80.5, dtype=np.float32))
     job_session = MagicMock()
 
     suggestions = (
