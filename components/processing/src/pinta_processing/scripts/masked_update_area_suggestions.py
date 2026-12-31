@@ -23,9 +23,7 @@ from pinta_processing.reader import ogr
 LOGGER = logging.getLogger(__name__)
 
 LAKE_PART_LAYER = "lake_part"
-LAKE_PART_ELEVATION_ATTRIBUTES = ("average_water_level", "surveyed_water_level")
 SEA_PART_LAYER = "sea_part"
-SEA_PART_ELEVATION = 0.12
 
 POLYGON_GEOMETRY_TYPES = ("Polygon", "MultiPolygon")
 
@@ -41,11 +39,11 @@ def find_mask_polygons(
     area_of_interest: str | None = None,
     related_external_ids: Sequence[int] | None = None,
 ) -> list[dict[str, Any]]:
-    """Read the given mask sources into polygons with a resolved elevation.
+    """Read the given mask sources into polygons with the median z as elevation.
 
     Only (multi)polygons are kept, and they come out as single 2D polygons in
     the project CRS. Polygons outside `area_of_interest` (when given) and polygons
-    whose elevation cannot be resolved are dropped.
+    without z values are dropped.
 
     Web sources are queried with the bounding box of `area_of_interest` (as a
     prefilter) and, when `related_external_ids` is non-empty, with the
@@ -100,17 +98,16 @@ def _bbox_parameters(area_of_interest: str | None) -> dict[str, str]:
 
 
 def _warn_about_unknown_source_layers(frame: geopandas.GeoDataFrame) -> None:
-    """Warn about sources whose label is not a mask layer with a known elevation.
+    """Warn about sources whose label is not a known mask layer.
 
     A single-layer source is labelled with its configuration key, so a
-    misnamed key silently drops its masks.
+    misnamed key hints at a misconfiguration.
     """
     known = {LAKE_PART_LAYER, SEA_PART_LAYER}
     unknown = sorted(set(frame[ogr.SOURCE_LAYER_NAME_COLUMN]) - known)
     if unknown:
         LOGGER.warning(
-            "Mask sources %s are not named %s, so their masks get no elevation "
-            "and are dropped",
+            "Mask sources %s are not named %s, check the configuration",
             unknown,
             sorted(known),
         )
@@ -129,21 +126,6 @@ def _filter_to_polygons_only(
     return polygons.explode(index_parts=False)
 
 
-def _resolve_elevation(
-    source_layer: str, attributes: Mapping[str, Any]
-) -> float | None:
-    if source_layer == SEA_PART_LAYER:
-        return SEA_PART_ELEVATION
-
-    if source_layer == LAKE_PART_LAYER:
-        for attribute in LAKE_PART_ELEVATION_ATTRIBUTES:
-            value = attributes.get(attribute)
-            if value is not None and not pd.isna(value):
-                return float(value)
-
-    return None
-
-
 def insert_update_area_suggestions_with_elevation(
     primary_session: Session,
     job_session: Session,
@@ -151,7 +133,7 @@ def insert_update_area_suggestions_with_elevation(
     area_of_interest: str | None = None,
     related_external_ids: Sequence[int] | None = None,
 ) -> list[reference.UpdateAreaSuggestion]:
-    """Insert a suggestion for every mask the DEM does not model as flat.
+    """Insert a suggestion for every mask where the DEM differs from its elevation.
 
     Masks are checked independently so one mask the DEM cannot cover doesn't
     discard suggestions from every other mask. Successful suggestions are
@@ -190,7 +172,7 @@ def build_update_area_suggestions(
     elevation: float,
     source_layer: str,
 ) -> reference.UpdateAreaSuggestion | None:
-    """Build an update area suggestion when the DEM inside the polygon is uneven."""
+    """Build an update area suggestion if any DEM pixel differs from the elevation."""
     raster_pixels = _read_raster_values(primary_session, geom_wkt)
     if raster_pixels.size == 0:
         schema, table = model_utils.schema_and_table(dem.Dem)
@@ -200,7 +182,7 @@ def build_update_area_suggestions(
         )
         raise ValueError(msg)
 
-    if is_flat(raster_pixels):
+    if matches_elevation(raster_pixels, elevation):
         return None
 
     return reference.UpdateAreaSuggestion(
@@ -221,20 +203,22 @@ def _read_raster_values(primary_session: Session, geom_wkt: str) -> np.ndarray:
     return dataset.array[valid]
 
 
-def is_flat(
-    elevations: np.ndarray, tolerance: float = RASTER_FLAT_ELEVATION_TOLERANCE
+def matches_elevation(
+    pixels: np.ndarray,
+    elevation: float,
+    tolerance: float = RASTER_FLAT_ELEVATION_TOLERANCE,
 ) -> bool:
-    """Return True when every elevation is the same within the tolerance."""
-    return bool(elevations.max() - elevations.min() <= tolerance)
+    """Return True when every pixel equals the elevation within the tolerance."""
+    return bool(np.all(np.abs(pixels - elevation) <= tolerance))
 
 
 def _build_mask_polygon_with_elevation(row: Mapping[str, Any]) -> dict[str, Any] | None:
     geometry, source_layer = row[ogr.GEOMETRY_COLUMN], row[ogr.SOURCE_LAYER_NAME_COLUMN]
 
-    elevation = _resolve_elevation(source_layer, row)
-    if elevation is None:
+    elevation = row[ogr.ELEVATION_COLUMN]
+    if pd.isna(elevation):
         LOGGER.info(
-            "Skipping a %s polygon at %s: its elevation cannot be resolved",
+            "Skipping a %s polygon at %s: it has no z values",
             source_layer,
             geometry.centroid.wkt,
         )
@@ -242,6 +226,6 @@ def _build_mask_polygon_with_elevation(row: Mapping[str, Any]) -> dict[str, Any]
 
     return {
         "geom_wkt": geometry.wkt,
-        "elevation": elevation,
+        "elevation": float(elevation),
         "source_layer": source_layer,
     }

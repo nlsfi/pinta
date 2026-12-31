@@ -95,6 +95,7 @@ def test_combines_attributes_of_all_sources(tmp_path: pathlib.Path):
         "name",
         "depth",
         "shore",
+        ogr.ELEVATION_COLUMN,
         ogr.GEOMETRY_COLUMN,
         ogr.SOURCE_LAYER_NAME_COLUMN,
     }
@@ -386,6 +387,35 @@ def test_rejects_a_source_with_a_colliding_attribute_name(tmp_path: pathlib.Path
 
     with pytest.raises(exceptions.OgrSourceError, match="collides"):
         ogr.read_ogr_geodataframe([ogr.OgrSource(str(path))])
+
+
+def test_elevation_is_the_median_z_of_a_3d_gpkg_polygon(tmp_path: pathlib.Path):
+    # The closing coordinate repeats the first one: z 1, 2, 3, 4, 1 -> median 2,
+    # and the outlier does not move the median.
+    polygon = Polygon([(0, 0, 1), (10, 0, 2), (10, 10, 3), (0, 10, 4)])
+    shell_with_outlier = Polygon([(0, 0, 1), (10, 0, 2), (10, 10, 3), (0, 10, 100)])
+    source = _write(tmp_path / "masks.gpkg", _frame([polygon, shell_with_outlier]))
+
+    result = ogr.read_ogr_geodataframe([source])
+
+    assert result[ogr.ELEVATION_COLUMN].tolist() == [2.0, 2.0]
+
+
+def test_elevation_is_nan_without_z_values(tmp_path: pathlib.Path):
+    source = _write(tmp_path / "masks.gpkg", _frame([_SQUARE]))
+
+    result = ogr.read_ogr_geodataframe([source])
+
+    assert result[ogr.ELEVATION_COLUMN].isna().all()
+
+
+def test_rejects_a_source_with_a_colliding_elevation_attribute(
+    tmp_path: pathlib.Path,
+):
+    source = _write(tmp_path / "masks.gpkg", _frame([_SQUARE], elevation=[1.0]))
+
+    with pytest.raises(exceptions.OgrSourceError, match="collides"):
+        ogr.read_ogr_geodataframe([source])
 
 
 def test_stage_returns_the_sources_as_a_vector_dataset(tmp_path: pathlib.Path):
